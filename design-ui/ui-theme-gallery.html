@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>千寻 UI 主题库 · 7 套主题色板与示例</title>
+<style>
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; color: #15172B; background: #E9EBF2; }
+  .stage { padding: 44px 44px 70px; }
+  .stage-head { max-width: 840px; margin-bottom: 28px; }
+  .kicker { font-size: 12px; font-weight: 750; letter-spacing: 2.2px; color: #6366F1; margin-bottom: 10px; }
+  .stage-head h1 { font-size: 36px; letter-spacing: -1px; font-weight: 830; color: #11132A; line-height: 1.15; }
+  .stage-head h1 span { font-size: 18px; font-weight: 600; color: #5D6180; margin-left: 12px; letter-spacing: 0; }
+  .stage-head p { margin-top: 13px; font-size: 14px; line-height: 1.78; color: #575B76; }
+  .stage-head p b { color: #232646; font-weight: 680; }
+  .legend { margin-top: 13px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .legend span { font-size: 12px; font-weight: 600; color: #4D5170; background: rgba(255,255,255,.75); border: 1px solid rgba(99,102,241,.16); padding: 5px 11px; border-radius: 999px; }
+  .theme-block { display: flex; gap: 34px; align-items: flex-start; padding: 34px 0 40px; border-top: 1px solid rgba(20, 22, 45, .1); }
+  .tinfo { flex: 0 0 252px; width: 252px; padding-top: 6px; }
+  .tnum { font-size: 11px; font-weight: 750; letter-spacing: 2.4px; color: #7C819B; }
+  .tinfo h2 { margin-top: 8px; font-size: 30px; font-weight: 850; letter-spacing: -1px; color: #11132A; line-height: 1.1; }
+  .ten { margin-top: 5px; font-size: 11px; font-weight: 700; letter-spacing: 1.6px; color: #8A8FA8; }
+  .tdesc { margin-top: 14px; font-size: 13px; line-height: 1.8; color: #555A74; }
+  .swatches { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .sw { display: inline-flex; align-items: center; gap: 5px; background: rgba(255,255,255,.85); border: 1px solid #DEE1EC; border-radius: 999px; padding: 3px 8px 3px 4px; font-size: 10.5px; font-weight: 650; color: #3E4260; }
+  .sw i { width: 13px; height: 13px; border-radius: 50%; display: block; border: 1px solid rgba(0,0,0,.1); }
+  .tnote { margin-top: 12px; font-size: 12px; line-height: 1.7; color: #767B94; }
+  .phones { display: flex; gap: 26px; align-items: flex-start; }
+  .pcap { margin-top: 13px; text-align: center; font-size: 12.5px; color: #666B85; }
+  .pcap b { display: block; font-size: 14px; font-weight: 760; color: #171A33; margin-bottom: 2px; }
+  .stage-foot { margin-top: 8px; padding-top: 18px; border-top: 1px solid rgba(20, 22, 45, .1); font-size: 12.5px; color: #6B7089; line-height: 1.8; }
+
+  .device { width: 406px; height: 860px; padding: 8px; border-radius: 54px; background: linear-gradient(160deg,#1C1E27,#0A0B10); box-shadow: 0 34px 70px rgba(17, 20, 45, .22), inset 0 0 0 1px rgba(255,255,255,.07); flex: 0 0 auto; }
+  .phone { width: 390px; height: 844px; border-radius: 46px; overflow: hidden; position: relative; background: var(--bg); color: var(--ink); display: flex; flex-direction: column; }
+  .status { height: 44px; flex: 0 0 44px; display: flex; align-items: center; justify-content: space-between; padding: 4px 26px 0; color: var(--ink); font-size: 14px; font-weight: 700; letter-spacing: .2px; z-index: 5; }
+  .status-r { display: flex; align-items: center; gap: 6px; }
+  .status-r svg { display: block; fill: currentColor; }
+  .battery { width: 23px; height: 12px; border: 1.4px solid currentColor; border-radius: 4px; padding: 1.6px; opacity: .95; position: relative; }
+  .battery::after { content: ""; position: absolute; right: -3.6px; top: 3px; width: 2px; height: 4.4px; border-radius: 0 2px 2px 0; background: currentColor; opacity: .6; }
+  .battery i { display: block; width: 78%; height: 100%; border-radius: 2px; background: currentColor; }
+  .screen { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; position: relative; }
+  .body { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+  .ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; display: block; }
+
+  .head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 4px 20px 12px; min-height: 50px; }
+  .title { font-size: 26px; font-weight: 820; letter-spacing: -.4px; color: var(--ink); }
+  .brand-title { font-size: 24px; font-weight: 830; letter-spacing: -.6px; color: var(--ink); }
+  .head-acts { display: flex; align-items: center; gap: 8px; }
+  .iconbtn { width: 36px; height: 36px; border-radius: 50%; border: none; background: var(--surface); color: var(--ink2); display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-card); }
+  .iconbtn .ic { width: 18px; height: 18px; }
+
+  .tabbar { flex: 0 0 82px; height: 82px; display: flex; align-items: flex-start; padding: 8px 8px 24px; background: var(--surface); border-top: 1px solid var(--line); position: relative; z-index: 7; }
+  .tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10.5px; font-weight: 600; letter-spacing: .2px; color: var(--ink3); text-decoration: none; }
+  .tic { width: 46px; height: 27px; display: flex; align-items: center; justify-content: center; border-radius: 999px; }
+  .tab .ic { width: 21px; height: 21px; }
+  .tab.active { color: var(--tab-active); font-weight: 720; }
+  .tab.active .tic { background: var(--tab-soft); }
+  .indicator { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); width: 132px; height: 5px; border-radius: 3px; background: var(--ink); z-index: 20; opacity: .88; }
+
+  .hero { margin: 0 16px; padding: 14px 18px 15px; border-radius: 26px; color: #fff; background: var(--hero); box-shadow: var(--shadow-hero); position: relative; overflow: hidden; }
+  .hero::after { content: ""; position: absolute; right: -46px; top: -70px; width: 170px; height: 170px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.2), rgba(255,255,255,0) 68%); pointer-events: none; }
+  .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: relative; z-index: 1; }
+  .hero-date { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 9px 0 11px; border-radius: 999px; background: rgba(255,255,255,.17); color: #fff; font-size: 12px; font-weight: 650; }
+  .hero-date .chev { width: 13px; height: 13px; stroke-width: 2; opacity: .85; }
+  .hero-seg { display: flex; padding: 2px; border-radius: 999px; background: rgba(255,255,255,.16); }
+  .hero-seg button { border: none; background: transparent; color: rgba(255,255,255,.78); font-size: 11.5px; font-weight: 650; padding: 6px 10px; border-radius: 999px; }
+  .hero-seg button.on { background: #fff; color: var(--deep); font-weight: 760; box-shadow: 0 2px 6px rgba(10, 14, 40, .2); }
+  .hero-label { margin-top: 12px; font-size: 12px; font-weight: 550; color: rgba(255,255,255,.72); letter-spacing: .3px; position: relative; z-index: 1; }
+  .hero-kicker { font-size: 12px; font-weight: 600; color: rgba(255,255,255,.76); letter-spacing: .3px; position: relative; z-index: 1; }
+  .hero-period { font-size: 11.5px; font-weight: 550; color: rgba(255,255,255,.6); font-variant-numeric: tabular-nums; position: relative; z-index: 1; }
+  .hero .hero-amt { margin-top: 4px; }
+  .month-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 4px 2px; }
+  .list > .month-head:first-child { padding-top: 2px; }
+  .month-head span { font-size: 13.5px; font-weight: 800; color: var(--ink); letter-spacing: -.2px; }
+  .month-head em { font-style: normal; font-size: 11px; font-weight: 550; color: var(--ink3); }
+  .hero-amt { margin-top: 2px; font-size: 36px; line-height: 1.15; font-weight: 800; letter-spacing: -.8px; font-variant-numeric: tabular-nums; position: relative; z-index: 1; }
+  .hero-split { display: flex; gap: 9px; margin-top: 11px; position: relative; z-index: 1; }
+  .hs { flex: 1; padding: 8px 11px; border-radius: 14px; background: rgba(255,255,255,.14); }
+  .hs-l { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 550; color: rgba(255,255,255,.74); }
+  .hs-l .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+  .hs-v { margin-top: 3px; font-size: 15px; font-weight: 750; letter-spacing: -.2px; font-variant-numeric: tabular-nums; }
+
+  .list { padding: 4px 16px 0; }
+  .ghead { display: flex; align-items: center; justify-content: space-between; padding: 10px 4px 6px; }
+  .ghead span { font-size: 12.5px; font-weight: 650; color: var(--ink2); }
+  .ghead em { font-style: normal; font-size: 11.5px; font-weight: 550; color: var(--ink3); font-variant-numeric: tabular-nums; }
+  .gcard { background: var(--surface); border-radius: 18px; padding: 2px 12px; box-shadow: var(--shadow-card); }
+  .trow { display: flex; align-items: center; gap: 11px; padding: 7px 0; }
+  .trow + .trow { border-top: 1px solid var(--line2); }
+  .tico { width: 36px; height: 36px; flex: 0 0 36px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 17px; background: var(--soft); }
+  .tmid { flex: 1; min-width: 0; }
+  .tname { font-size: 14.5px; font-weight: 650; color: var(--ink); }
+  .tnote { margin-top: 2px; font-size: 11.5px; color: var(--ink3); }
+  .tamt { font-size: 15px; font-weight: 760; font-variant-numeric: tabular-nums; letter-spacing: -.2px; }
+  .tamt.out { color: var(--expense); }
+  .tamt.in { color: var(--income); }
+
+  .fab { position: absolute; right: 18px; bottom: 98px; width: 56px; height: 56px; border-radius: 20px; border: none; color: #fff; background: var(--fab); box-shadow: var(--fab-shadow); display: flex; align-items: center; justify-content: center; z-index: 8; }
+  .fab .ic { width: 24px; height: 24px; stroke-width: 2.2; }
+
+  .mode-tog { display: flex; padding: 3px; border-radius: 999px; background: var(--tog-bg); }
+  .mode-tog button { border: none; background: transparent; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 650; color: var(--ink2); }
+  .mode-tog button.on { background: var(--primary); color: #fff; font-weight: 720; box-shadow: 0 3px 8px rgba(20, 25, 70, .18); }
+  .body-pad { padding: 0 16px; }
+  .toolbar { display: flex; align-items: center; gap: 6px; background: var(--surface); border-radius: 16px; padding: 6px 7px 6px 8px; box-shadow: var(--shadow-card); margin-bottom: 11px; }
+  .date-nav { display: flex; align-items: center; gap: 1px; flex: 1; min-width: 0; }
+  .nbtn { width: 24px; height: 24px; border: none; background: transparent; color: var(--ink2); display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+  .nbtn .ic { width: 14px; height: 14px; stroke-width: 2.1; }
+  .date-nav span { font-size: 13px; font-weight: 720; color: var(--ink); white-space: nowrap; padding: 0 2px; font-variant-numeric: tabular-nums; }
+  .seg { display: flex; padding: 3px; border-radius: 999px; background: var(--seg-bg); flex: 0 0 auto; }
+  .seg button { border: none; background: transparent; padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 650; color: var(--ink2); }
+  .seg button.on { background: var(--seg-on-bg); color: var(--primary); font-weight: 760; box-shadow: 0 2px 6px rgba(20, 25, 70, .1); }
+  .fbtn { width: 30px; height: 30px; border-radius: 10px; border: none; background: var(--surface2); color: var(--ink2); display: flex; align-items: center; justify-content: center; flex: 0 0 30px; }
+  .fbtn .ic { width: 16px; height: 16px; }
+
+  .sum-card { background: var(--surface); border-radius: 22px; padding: 15px 16px 14px; box-shadow: var(--shadow-card); margin-bottom: 11px; }
+  .sum-l { font-size: 12.5px; font-weight: 600; color: var(--ink2); }
+  .sum-v { margin-top: 3px; font-size: 35px; font-weight: 810; letter-spacing: -.8px; color: var(--ink); font-variant-numeric: tabular-nums; line-height: 1.16; }
+  .sum-subs { display: grid; grid-template-columns: 1fr; gap: 9px; margin-top: 13px; }
+  .sub { background: var(--surface2); border-radius: 14px; padding: 9px 12px 8px; }
+  .sub-l { font-size: 11.5px; font-weight: 600; color: var(--ink2); }
+  .sub-v { margin-top: 2px; font-size: 18px; font-weight: 770; color: var(--ink); letter-spacing: -.3px; font-variant-numeric: tabular-nums; }
+  .sub-c { margin-top: 2px; font-size: 10.5px; color: var(--ink3); font-weight: 550; }
+  .sub.hl { background: var(--soft); }
+  .sub.hl .sub-l { color: var(--deep); }
+
+  .cat-card { background: var(--surface); border-radius: 22px; padding: 4px 15px 6px; box-shadow: var(--shadow-card); }
+  .cat-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 0 4px; }
+  .cat-head b { font-size: 13px; font-weight: 720; color: var(--ink); }
+  .cat-head span { font-size: 11px; color: var(--ink3); font-weight: 550; }
+  .cat-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; }
+  .cat-row + .cat-row { border-top: 1px solid var(--line2); }
+  .cat-ic { width: 36px; height: 36px; flex: 0 0 36px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 17px; background: var(--soft); }
+  .cat-main { flex: 1; min-width: 0; }
+  .cat-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .cat-name { font-size: 14px; font-weight: 650; color: var(--ink); }
+  .cat-amt { font-size: 14px; font-weight: 760; color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -.1px; }
+  .cat-bot { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .bar { flex: 1; height: 6px; border-radius: 999px; background: var(--bar-track); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 999px; min-width: 4px; }
+  .cat-pct { width: 40px; text-align: right; font-size: 11px; font-weight: 600; color: var(--ink3); font-variant-numeric: tabular-nums; }
+
+
+  .th-sea { --bg: #F2F6FD; --surface: #FFFFFF; --surface2: #F6F9FE; --ink: #131A2B; --ink2: #62708A; --ink3: #97A3B8; --line: #E4EAF5; --line2: #EEF2F9; --primary: #2563EB; --deep: #1D4ED8; --soft: #E8F0FE; --expense: #F97316; --income: #10B981; --hero: linear-gradient(140deg,#5B93FA 0%,#2F6FE8 48%,#1F55CF 100%); --shadow-hero: 0 16px 34px rgba(37,99,235,.28); --shadow-card: 0 2px 10px rgba(30,55,120,.05); --bar-track: #EDF2FC; --bar-1: #2563EB; --bar-2: #4A82F2; --bar-3: #7AA6F8; --bar-4: #A7C5FC; --bar-5: #CFDFFE; --fab: linear-gradient(145deg,#4F8BF8,#1D55D6); --fab-shadow: 0 12px 24px rgba(37,99,235,.36); --tab-active: #2563EB; --tab-soft: #E8F0FE; --seg-bg: #EEF3FC; --seg-on-bg: #FFFFFF; --tog-bg: #E4EBF8; }
+
+
+  .th-celadon { --bg: #F0F8F9; --surface: #FFFFFF; --surface2: #F5FBFC; --ink: #0F2326; --ink2: #567178; --ink3: #8FA8AE; --line: #DCECEF; --line2: #EAF5F6; --primary: #0E8C96; --deep: #0A6F79; --soft: #DDF1F3; --expense: #F97316; --income: #10B981; --hero: linear-gradient(140deg,#3AAFB9 0%,#128F9A 48%,#0A6E78 100%); --shadow-hero: 0 16px 34px rgba(14,140,150,.26); --shadow-card: 0 2px 10px rgba(16,75,80,.05); --bar-track: #E8F4F5; --bar-1: #0E8C96; --bar-2: #2FA9B3; --bar-3: #66C2C9; --bar-4: #99D8DD; --bar-5: #C6EBEE; --fab: linear-gradient(145deg,#2BA6B0,#0A6F79); --fab-shadow: 0 12px 24px rgba(14,140,150,.34); --tab-active: #0E8C96; --tab-soft: #DDF1F3; --seg-bg: #E7F4F5; --seg-on-bg: #FFFFFF; --tog-bg: #DCEFF1; }
+
+
+  .th-berry { --bg: #FAF3F6; --surface: #FFFFFF; --surface2: #FDF7FA; --ink: #2A1520; --ink2: #766070; --ink3: #AD96A4; --line: #F1E1E9; --line2: #F8EDF2; --primary: #C2477A; --deep: #A23462; --soft: #FBE4EE; --expense: #F97316; --income: #10B981; --hero: linear-gradient(140deg,#E0709F 0%,#C54B7E 48%,#A43463 100%); --shadow-hero: 0 16px 34px rgba(194,71,122,.26); --shadow-card: 0 2px 10px rgba(110,45,75,.05); --bar-track: #F7E9F0; --bar-1: #C2477A; --bar-2: #D56996; --bar-3: #E38FB1; --bar-4: #F0B7CC; --bar-5: #F8D6E2; --fab: linear-gradient(145deg,#D96292,#A8376A); --fab-shadow: 0 12px 24px rgba(194,71,122,.34); --tab-active: #C2477A; --tab-soft: #FBE4EE; --seg-bg: #F6E8EF; --seg-on-bg: #FFFFFF; --tog-bg: #F2DEE8; }
+
+
+  .th-roast { --bg: #F8F4EF; --surface: #FFFFFF; --surface2: #FCF8F4; --ink: #251A12; --ink2: #726358; --ink3: #A6988C; --line: #EEE3D8; --line2: #F6EEE6; --primary: #8B5A36; --deep: #74472A; --soft: #F3E6DB; --expense: #F97316; --income: #10B981; --hero: linear-gradient(140deg,#B0825B 0%,#8D5C38 48%,#6F4426 100%); --shadow-hero: 0 16px 34px rgba(139,90,54,.26); --shadow-card: 0 2px 10px rgba(80,55,35,.05); --bar-track: #F3EADF; --bar-1: #8B5A36; --bar-2: #A57450; --bar-3: #BE9878; --bar-4: #D6BBA2; --bar-5: #E9DACB; --fab: linear-gradient(145deg,#A77650,#724628); --fab-shadow: 0 12px 24px rgba(139,90,54,.32); --tab-active: #8B5A36; --tab-soft: #F3E6DB; --seg-bg: #F1E7DC; --seg-on-bg: #FFFFFF; --tog-bg: #EADCD0; }
+
+
+  .th-night { --bg: #0C0F1A; --surface: #161A29; --surface2: #1D2234; --ink: #ECEEF8; --ink2: #9AA1BD; --ink3: #636A86; --line: #252B40; --line2: #1B2033; --primary: #818CF8; --deep: #A5ADFF; --soft: #262B4A; --expense: #FB923C; --income: #34D399; --hero: linear-gradient(140deg,#6A6EF0 0%,#5357E6 46%,#4039C4 100%); --shadow-hero: 0 16px 34px rgba(0,0,0,.42); --shadow-card: 0 2px 12px rgba(0,0,0,.3); --bar-track: #222840; --bar-1: #818CF8; --bar-2: #6E78EE; --bar-3: #5D66D8; --bar-4: #4C54B4; --bar-5: #3B428D; --fab: linear-gradient(145deg,#8D95FB,#6B70F5); --fab-shadow: 0 12px 24px rgba(0,0,0,.45); --tab-active: #818CF8; --tab-soft: #262B4A; --seg-bg: #1D2234; --seg-on-bg: #2B3150; --tog-bg: #1D2234; }
+
+
+  /* ===== 琉璃（玻璃主题） ===== */
+  .phone.th-glass { background:
+      radial-gradient(430px 330px at 14% -6%, rgba(255,255,255,.96) 0%, rgba(255,255,255,0) 70%),
+      radial-gradient(420px 380px at 84% 28%, rgba(203,213,225,.40) 0%, rgba(203,213,225,0) 72%),
+      radial-gradient(390px 360px at 102% 102%, rgba(148,163,184,.24) 0%, rgba(148,163,184,0) 72%),
+      linear-gradient(165deg, #F0F2F6 0%, #E6EAF2 52%, #ECF0F5 100%); }
+  .th-glass { --ink: #171A33; --ink2: #5C6284; --ink3: #8F95B4; --primary: #4F54E4; --deep: #3F43B8; --soft: #E9EBFA; --expense: #F97316; --income: #10B981; --bar-track: rgba(23,26,51,.08); --bar-1:#4F54E4; --bar-2:#7377EE; --bar-3:#989BF4; --bar-4:#B9BBF8; --bar-5:#D6D7FB; --tab-active:#4F54E4; --tab-soft:#E9EBFA; --seg-bg:#EEF0F9; --seg-on-bg:#FFFFFF; --tog-bg:#EEF0F9; --line2: rgba(23,26,51,.07); --fab: linear-gradient(150deg, rgba(106,110,244,.96), rgba(79,84,228,.98)); --fab-shadow: 0 10px 22px rgba(79,84,228,.28); }
+  .th-glass .hero { color:#171A33; background:
+      radial-gradient(210px 170px at 12% -10%, rgba(255,255,255,.95), rgba(255,255,255,0) 70%),
+      linear-gradient(158deg, rgba(255,255,255,.88) 0%, rgba(255,255,255,.58) 46%, rgba(255,255,255,.5) 100%);
+    border:1px solid rgba(255,255,255,.97);
+    box-shadow: 0 14px 34px rgba(31,41,70,.09), 0 1px 2px rgba(31,41,70,.04), inset 0 1px 0 #fff, inset 0 -1px 0 rgba(255,255,255,.4);
+    backdrop-filter: blur(26px) saturate(120%); -webkit-backdrop-filter: blur(26px) saturate(120%); }
+  .th-glass .hero::after { background: radial-gradient(circle, rgba(255,255,255,.85), rgba(255,255,255,0) 68%); }
+  .th-glass .hero-kicker { color:#666C88; }
+  .th-glass .hero-period { color:#8F95B4; }
+  .th-glass .hero-amt { color:#161A33; }
+  .th-glass .hs { background: rgba(255,255,255,.58); border:1px solid rgba(255,255,255,.94); box-shadow: inset 0 1px 0 rgba(255,255,255,.96), 0 1px 2px rgba(31,41,70,.03); }
+  .th-glass .hs-l { color:#666C88; }
+  .th-glass .hs:nth-child(1) .hs-v { color:#0D8F62; }
+  .th-glass .hs:nth-child(2) .hs-v { color:#DE5F0B; }
+  .th-glass .hs:nth-child(1) .dot { background:#10B981 !important; }
+  .th-glass .hs:nth-child(2) .dot { background:#F97316 !important; }
+  .th-glass .gbtn { background: linear-gradient(155deg, rgba(255,255,255,.78), rgba(255,255,255,.46)); border:1px solid rgba(255,255,255,.82); box-shadow: 0 8px 24px rgba(31,41,70,.07), 0 1px 3px rgba(31,41,70,.04), inset 0 1px 0 rgba(255,255,255,.95); backdrop-filter: blur(26px) saturate(120%); color:#5C6284; }
+  .th-glass .gcard, .th-glass .toolbar, .th-glass .sum-card, .th-glass .cat-card {
+    background: linear-gradient(155deg, rgba(255,255,255,.76) 0%, rgba(255,255,255,.50) 42%, rgba(255,255,255,.44) 100%);
+    border: 1px solid rgba(255,255,255,.82);
+    box-shadow: 0 8px 24px rgba(31,41,70,.07), 0 1px 3px rgba(31,41,70,.04), inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(255,255,255,.32);
+    backdrop-filter: blur(26px) saturate(120%); -webkit-backdrop-filter: blur(26px) saturate(120%); }
+  .th-glass .sub { background: linear-gradient(160deg, rgba(255,255,255,.62), rgba(255,255,255,.42)); border:1px solid rgba(255,255,255,.78); box-shadow: inset 0 1px 0 rgba(255,255,255,.9); }
+  .th-glass .seg button.on { background: rgba(255,255,255,.95); color: var(--deep); box-shadow: 0 2px 6px rgba(60,55,150,.12); }
+  .th-glass .fbtn { background: rgba(255,255,255,.55); border:1px solid rgba(255,255,255,.82); }
+  .th-glass .mode-tog { background: rgba(255,255,255,.56); border:1px solid rgba(255,255,255,.82); box-shadow: 0 8px 24px rgba(31,41,70,.07), inset 0 1px 0 rgba(255,255,255,.9); backdrop-filter: blur(26px) saturate(120%); }
+  .th-glass .mode-tog button.on { background: rgba(79,84,228,.94); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 3px 8px rgba(37,41,92,.2); }
+  .th-glass .screen { padding-bottom: 108px; }
+  .th-glass .tabbar { position: absolute; left: 14px; right: 14px; bottom: 20px; height: 62px; flex: none; padding: 0 8px; align-items: center; border: 1px solid rgba(255,255,255,.84); border-radius: 26px; background: linear-gradient(160deg, rgba(255,255,255,.68), rgba(255,255,255,.46)); box-shadow: 0 10px 28px rgba(31,41,70,.10), 0 1px 3px rgba(31,41,70,.04), inset 0 1px 0 rgba(255,255,255,.96), inset 0 -1px 0 rgba(255,255,255,.32); backdrop-filter: blur(26px) saturate(120%); -webkit-backdrop-filter: blur(26px) saturate(120%); z-index: 9; }
+  .th-glass .tab { font-size: 10px; gap: 1px; }
+  .th-glass .tab .tic { width: 44px; height: 26px; }
+  .th-glass .tab.active .tic { background: rgba(79,84,228,.11); }
+  .th-glass .fab { border: 1px solid rgba(255,255,255,.42); box-shadow: 0 10px 22px rgba(79,84,228,.28), inset 0 1px 0 rgba(255,255,255,.42); }
+  .th-glass .indicator { background: rgba(23,26,51,.78); bottom: 7px; }
+</style>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.8 20v-5.2h4.4V20"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20V11"/><path d="M12 20V4"/><path d="M19 20v-6"/><path d="M3.5 20h17"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3.2"/><path d="M3.5 10h17"/><path d="M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m8.3 12.3 2.4 2.4 5-5.2"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="3.8"/><path d="M4.5 20c.7-3.8 3.7-5.8 7.5-5.8s6.8 2 7.5 5.8"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16l-6 7.2V19l-4 2v-7.8L4 6z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.2A8 8 0 0 1 9.8 4 8.2 8.2 0 1 0 20 14.2z"/></symbol>
+  <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-check-sm" viewBox="0 0 24 24"><path d="m5 12.5 4.6 4.6L19 7.4"/></symbol>
+</svg>
+<main class="stage">
+  <header class="stage-head">
+    <div class="kicker">CHIHIRO · THEME SYSTEM · GALLERY</div>
+    <h1>主题库<span>5 套新主题 + 深色态示例</span></h1>
+    <p>主题只换 <b>色彩令牌</b>（背景 / 卡片 / 主色 / 浅底 / 文字 / 线条 / 渐变 hero / 进度条色阶 / 阴影），布局与组件结构一套不动。支出橙、收入绿在所有主题里保持固定语义，不随主题变色。加上已有的<b>靛紫</b>与<b>墨白</b>，主题选择页共 <b>7 套</b>：靛紫 · 墨白 · 海盐 · 青瓷 · 莓果 · 暖咖 · <b>琉璃（玻璃材质）</b>。前 6 套各含浅 / 深令牌；琉璃主卡用冰透白玻璃（版本 1），先上浅色，深色玻璃待补；下方「夜航」是靛紫切到深色的示例。首页已固定「本月结余」，统计月视图只显示日均（月均只在年视图）。</p>
+    <div class="legend">
+      <span>7 套主题：靛紫 · 墨白 · 海盐 · 青瓷 · 莓果 · 暖咖 · 琉璃（玻璃）</span><span>前 6 套含浅 / 深令牌 · 琉璃先上浅色</span><span>支出橙 #F97316 · 收入绿 #10B981 固定</span><span>主题选择页见 ui-theme-picker.html</span>
+    </div>
+  </header>
+
+  <section class="theme-block">
+    <aside class="tinfo">
+      <div class="tnum">01 / 06</div>
+      <h2>海盐</h2>
+      <div class="ten">SEA SALT · LIGHT</div>
+      <p class="tdesc">冷调海蓝，理性、干净；蓝与橙色支出、绿色收入色相拉得开，长时间看数字不累。</p>
+      <div class="swatches"><span class="sw"><i style="background:#F2F6FD"></i>背景 #F2F6FD</span><span class="sw"><i style="background:#2563EB"></i>主色 #2563EB</span><span class="sw"><i style="background:#E8F0FE"></i>浅底 #E8F0FE</span><span class="sw"><i style="background:#131A2B"></i>文字 #131A2B</span><span class="sw"><i style="background:#FFFFFF"></i>卡片 #FFFFFF</span></div>
+      <p class="tnote">主色 #2563EB · 蓝色渐变 hero · 进度条蓝阶 5 级</p>
+    </aside>
+    <div class="phones">
+      <figure><div class="fg"><div class="device"><div class="phone th-sea">
+        <div class="status">
+  <span>18:55</span>
+  <div class="status-r">
+    <svg width="17" height="12" viewBox="0 0 17 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.6" y="5.6" width="3" height="6.4" rx="1"/><rect x="9.2" y="3" width="3" height="9" rx="1"/><rect x="13.8" y="0" width="3" height="12" rx="1"/></svg>
+    <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1.5 4.2a9.2 9.2 0 0 1 13 0"/><path d="M4.2 7a5.4 5.4 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>
+    <div class="battery"><i></i></div>
+  </div>
+</div>
+        <div class="screen">
+          <header class="head">
+            <div class="brand-title">Chihiro</div>
+            <div class="head-acts">
+              <button class="iconbtn"><svg class="ic"><use href="#i-search"/></svg></button>
+            </div>
+          </header>
+          <div class="body">
+            <section class="hero">
+              <div class="hero-top">
+                <span class="hero-kicker">本月结余</span>
+                <span class="hero-period">2026年12月</span>
+              </div>
+              <div class="hero-amt num">+¥12,024.43</div>
+              <div class="hero-split">
+                <div class="hs"><div class="hs-l"><i class="dot" style="background:#4ADE80"></i>收入</div><div class="hs-v num">¥18,500.00</div></div>
+                <div class="hs"><div class="hs-l"><i class="dot" style="background:#FBBF77"></i>支出</div><div class="hs-v num">¥6,475.57</div></div>
+              </div>
+            </section>
+            <div class="list">
+              <div class="month-head"><span>2026年12月</span><em>本月</em></div>
+              <div class="ghead"><span>12月15日 周二</span><em>支出 ¥16.00</em></div>
+              <div class="gcard">
+                <div class="trow"><div class="tico">🍜</div><div class="tmid"><div class="tname">餐饮</div></div><div class="tamt out">-¥16.00</div></div>
+              </div>
+              <div class="ghead"><span>12月13日 周日</span><em>支出 ¥88.80</em></div>
+              <div class="gcard">
+                <div class="trow"><div class="tico">🍜</div><div class="tmid"><div class="tname">餐饮</div></div><div class="tamt out">-¥41.90</div></div>
+                <div class="trow"><div class="tico">🍿</div><div class="tmid"><div class="tname">零食</div><div class="tnote">粉面菜蛋</div></div><div class="tamt out">-¥24.50</div></div>
+                <div class="trow"><div class="tico">🍜</div><div class="tmid"><div class="tname">餐饮</div></div><div class="tamt out">-¥22.40</div></div>
+              </div>
+              <div class="month-head"><span>2026年11月</span><em>更早</em></div>
+              <div class="ghead"><span>11月30日 周一</span><em>支出 ¥32.00</em></div>
+              <div class="gcard">
+                <div class="trow"><div class="tico">🍜</div><div class="tmid"><div class="tname">餐饮</div></div><div class="tamt out">-¥32.00</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button class="fab"><svg class="ic"><use href="#i-plus"/></svg></button>
+        <nav class="tabbar">
+        <a class="tab active"><span class="tic"><svg class="ic"><use href="#i-home"/></svg></span><span>首页</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-chart"/></svg></span><span>统计</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-cal"/></svg></span><span>日程</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-check"/></svg></span><span>打卡</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-user"/></svg></span><span>我的</span></a>
+        </nav>
+        <div class="indicator"></div>
+      </div></div></div><figcaption class="pcap"><b>首页</b>固定本月结余 + 按日分组流水（跨月分隔）</figcaption></figure>
+      <figure><div class="fg"><div class="device"><div class="phone th-sea">
+        <div class="status">
+  <span>18:55</span>
+  <div class="status-r">
+    <svg width="17" height="12" viewBox="0 0 17 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.6" y="5.6" width="3" height="6.4" rx="1"/><rect x="9.2" y="3" width="3" height="9" rx="1"/><rect x="13.8" y="0" width="3" height="12" rx="1"/></svg>
+    <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1.5 4.2a9.2 9.2 0 0 1 13 0"/><path d="M4.2 7a5.4 5.4 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>
+    <div class="battery"><i></i></div>
+  </div>
+</div>
+        <div class="screen">
+          <header class="head">
+            <div class="title">统计</div>
+            <div class="mode-tog"><button class="on">支出</button><button>收入</button></div>
+          </header>
+          <div class="body">
+            <div class="body-pad">
+              <div class="toolbar">
+                <div class="date-nav">
+                  <button class="nbtn"><svg class="ic"><use href="#i-chev-l"/></svg></button>
+                  <span>2026年12月</span>
+                  <button class="nbtn"><svg class="ic"><use href="#i-chev-r"/></svg></button>
+                </div>
+                <div class="seg"><button>周</button><button class="on">月</button><button>年</button></div>
+                <button class="fbtn"><svg class="ic"><use href="#i-filter"/></svg></button>
+              </div>
+              <section class="sum-card">
+                <div class="sum-l">总支出</div>
+                <div class="sum-v">¥6,475.57</div>
+                <div class="sum-subs single">
+                  <div class="sub"><div class="sub-l">日均</div><div class="sub-v num">¥208.89</div><div class="sub-c">÷ 31 天</div></div>
+                </div>
+              </section>
+              <section class="cat-card">
+                <div class="cat-head"><b>分类排行</b><span>共 5 类</span></div>
+                <div class="cat-row">
+                  <div class="cat-ic">🏠</div>
+                  <div class="cat-main">
+                    <div class="cat-top"><span class="cat-name">住房</span><span class="cat-amt num">¥5,700.00</span></div>
+                    <div class="cat-bot"><div class="bar"><i style="width:88.0%;background:var(--bar-1)"></i></div><span class="cat-pct">88.0%</span></div>
+                  </div>
+                </div>
+                <div class="cat-row">
+                  <div class="cat-ic">🍜</div>
+                  <div class="cat-main">
+                    <div class="cat-top"><span class="cat-name">餐饮</span><span class="cat-amt num">¥595.74</span></div>
+                    <div class="cat-bot"><div class="bar"><i style="width:9.2%;background:var(--bar-2)"></i></div><span class="cat-pct">9.2%</span></div>
+                  </div>
+                </div>
+                <div class="cat-row">
+                  <div class="cat-ic">👥</div>
+                  <div class="cat-main">
+                    <div class="cat-top"><span class="cat-name">社交</span><span class="cat-amt num">¥62.00</span></div>
+                    <div class="cat-bot"><div class="bar"><i style="width:2%;background:var(--bar-3)"></i></div><span class="cat-pct">1.0%</span></div>
+                  </div>
+                </div>
+                <div class="cat-row">
+                  <div class="cat-ic">🎬</div>
+                  <div class="cat-main">
+                    <div class="cat-top"><span class="cat-name">娱乐</span><span class="cat-amt num">¥61.00</span></div>
+                    <div class="cat-bot"><div class="bar"><i style="width:2%;background:var(--bar-4)"></i></div><span class="cat-pct">0.9%</span></div>
+                  </div>
+                </div>
+                <div class="cat-row">
+                  <div class="cat-ic">🧾</div>
+                  <div class="cat-main">
+                    <div class="cat-top"><span class="cat-name">其他</span><span class="cat-amt num">¥56.83</span></div>
+                    <div class="cat-bot"><div class="bar"><i style="width:2%;background:var(--bar-5)"></i></div><span class="cat-pct">0.9%</span></div>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+        <nav class="tabbar">
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-home"/></svg></span><span>首页</span></a>
+        <a class="tab active"><span class="tic"><svg class="ic"><use href="#i-chart"/></svg></span><span>统计</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-cal"/></svg></span><span>日程</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-check"/></svg></span><span>打卡</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-user"/></svg></span><span>我的</span></a>
+        </nav>
+        <div class="indicator"></div>
+      </div></div></div><figcaption class="pcap"><b>统计</b>总支出 + 日均 + 分类排行（月视图）</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="theme-block">
+    <aside class="tinfo">
+      <div class="tnum">02 / 06</div>
+      <h2>青瓷</h2>
+      <div class="ten">CELADON · LIGHT</div>
+      <p class="tdesc">偏蓝的青绿，安静克制；比普通绿色更冷，和收入绿的色相拉开，不会混读。</p>
+      <div class="swatches"><span class="sw"><i style="background:#F0F8F9"></i>背景 #F0F8F9</span><span class="sw"><i style="background:#0E8C96"></i>主色 #0E8C96</span><span class="sw"><i style="background:#DDF1F3"></i>浅底 #DDF1F3</span><span class="sw"><i style="background:#0F2326"></i>文字 #0F2326</span><span class="sw"><i style="background:#FFFFFF"></i>卡片 #FFFFFF</span></div>
+      <p class="tnote">主色 #0E8C96 · 冷青 hero · 进度条青阶 5 级</p>
+    </aside>
+    <div class="phones">
+      <figure><div class="fg"><div class="device"><div class="phone th-celadon">
+        <div class="status">
+  <span>18:55</span>
+  <div class="status-r">
+    <svg width="17" height="12" viewBox="0 0 17 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.6" y="5.6" width="3" height="6.4" rx="1"/><rect x="9.2" y="3" width="3" height="9" rx="1"/><rect x="13.8" y="0" width="3" height="12" rx="1"/></svg>
+    <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1.5 4.2a9.2 9.2 0 0 1 13 0"/><path d="M4.2 7a5.4 5.4 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>
+    <div class="battery"><i></i></div>
+  </div>
+</div>
+        <div class="screen">
+          <header class="head">
+            <div class="brand-title">Chihiro</div>
+            <div class="head-acts">
+              <button class="iconbtn"><svg class="ic"><use href="#i-search"/></svg></button>
+            </div>
+          </header>
+          <div class="body">
+            <section class="hero">
+              <div class="hero-top">
+                <span class="hero-kicker">本月结余</span>
+                <span class="hero-period">2026年12月</span>
+              </div>
+              <div class="hero-amt num">+¥12,024.43</div>
+              <div class="hero-split">
+                <div class="hs"><div class="hs-l"><i class="dot" style="background:#4ADE80"></i>收入</div><div class="hs-v num">¥18,500.00</div></div>
+                <div class="hs"><div class="hs-l"><i class="dot" style="background:#FBBF77"></i>支出</div><div class="hs-v num">¥6,475.57</div></div>
+              </div>
+            </section>
+            <div class="list">
+              <div class="month-head"><span>2026年12月</span><em>本月</em></div>
+              <div class="ghead"><span>12月15日 周二</span><em>支出 ¥16.00</em></div>
+              <div class="gcard">
+                <div class="trow"><div class="tico">🍜</div><div class="tmid"><div class="tname">餐饮</div></div><div class="tamt out">-¥16.00</div></div>
+              </div>
+              <div class="ghead"><span>12月13日 周日</span><em>支出 ¥88.80</em></div>
+              <div class="gcard">
+                <div class="trow"><div class="tico">🍜</div><div class="tmid"><div class="tname">餐饮</div></div><div class="tamt out">-¥41.90</div></div>
+                <div class="trow"><div class="tico">🍿</div><div class="tmid"><div class="tname">零食</div><div class="tnote">粉面菜蛋</div></div><div class="tamt out">-¥24.50</div></div>
+                <div class="trow"><div class="tico">🍜</div><div class="tmid"><div class="tname">餐饮</div></div><div class="tamt out">-¥22.40</div></div>
+              </div>
+              <div class="month-head"><span>2026年11月</span><em>更早</em></div>
+              <div class="ghead"><span>11月30日 周一</span><em>支出 ¥32.00</em></div>
+              <div class="gcard">
+                <div class="trow"><div class="tico">🍜</div><div class="tmid"><div class="tname">餐饮</div></div><div class="tamt out">-¥32.00</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button class="fab"><svg class="ic"><use href="#i-plus"/></svg></button>
+        <nav class="tabbar">
+        <a class="tab active"><span class="tic"><svg class="ic"><use href="#i-home"/></svg></span><span>首页</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-chart"/></svg></span><span>统计</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-cal"/></svg></span><span>日程</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-check"/></svg></span><span>打卡</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-user"/></svg></span><span>我的</span></a>
+        </nav>
+        <div class="indicator"></div>
+      </div></div></div><figcaption class="pcap"><b>首页</b>固定本月结余 + 按日分组流水（跨月分隔）</figcaption></figure>
+      <figure><div class="fg"><div class="device"><div class="phone th-celadon">
+        <div class="status">
+  <span>18:55</span>
+  <div class="status-r">
+    <svg width="17" height="12" viewBox="0 0 17 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.6" y="5.6" width="3" height="6.4" rx="1"/><rect x="9.2" y="3" width="3" height="9" rx="1"/><rect x="13.8" y="0" width="3" height="12" rx="1"/></svg>
+    <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1.5 4.2a9.2 9.2 0 0 1 13 0"/><path d="M4.2 7a5.4 5.4 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>
+    <div class="battery"><i></i></div>
+  </div>
+</div>
+        <div class="screen">
+          <header class="head">
+            <div class="title">统计</div>
+            <div class="mode-tog"><button class="on">支出</button><button>收入</button></div>
+          </header>
+          <div class="body">
+            <div class="body-pad">
+              <div class="toolbar">
+                <div class="date-nav">
+                  <button class="nbtn"><svg class="ic"><use href="#i-chev-l"/></svg></button>
+                  <span>2026年12月</span>
+                  <button class="nbtn"><svg class="ic"><use href="#i-chev-r"/></svg></button>
+                </div>
+                <div class="seg"><button>周</button><button class="on">月</button><button>年</button></div>
+                <button class="fbtn"><svg class="ic"><use href="#i-filter"/></svg></button>
+              </div>
+              <section class="sum-card">
+                <div class="sum-l">总支出</div>
+                <div class="sum-v">¥6,475.57</div>
+                <div class="sum-subs single">
+                  <div class="sub"><div class="sub-l">日均</div><div class="sub-v num">¥208.89</div><div class="sub-c">÷ 31 天</div></div>
+                </div>
+              </section>
+              <section class="cat-card">
+                <div class="cat-head"><b>分类排行</b><span>共 5 类</span></div>
+                <div class="cat-row">
+                  <div class="cat-ic">🏠</div>
+                  <div class="cat-main">
+                    <div class="cat-top"><span class="cat-name">住房</span><span class="cat-amt num">¥5,700.00</span></div>
+                    <div class="cat-bot"><div class="bar"><i style="width:88.0%;background:var(--bar-1)"></i></div><span class="cat-pct">88.0%</span></div>
+                  </div>
+                </div>
+                <div class="cat-row">
+                  <div class="cat-ic">🍜</div>
+                  <div class="cat-main">
+                    <div class="cat-top"><span class="cat-name">餐饮</span><span class="cat-amt num">¥595.74</span></div>
+                    <div class="cat-bot"><div class="bar"><i style="width:9.2%;background:var(--bar-2)"></i></div><span class="cat-pct">9.2%</span></div>
+                  </div>
+                </div>
+                <div class="cat-row">
+                  <div class="cat-ic">👥</div>
+                  <div class="cat-main">
+                    <div class="cat-top"><span class="cat-name">社交</span><span class="cat-amt num">¥62.00</span></div>
+                    <div class="cat-bot"><div class="bar"><i style="width:2%;background:var(--bar-3)"></i></div><span class="cat-pct">1.0%</span></div>
+                  </div>
+                </div>
+                <div class="cat-row">
+                  <div class="cat-ic">🎬</div>
+                  <div class="cat-main">
+                    <div class="cat-top"><span class="cat-name">娱乐</span><span class="cat-amt num">¥61.00</span></div>
+                    <div class="cat-bot"><div class="bar"><i style="width:2%;background:var(--bar-4)"></i></div><span class="cat-pct">0.9%</span></div>
+                  </div>
+                </div>
+                <div class="cat-row">
+                  <div class="cat-ic">🧾</div>
+                  <div class="cat-main">
+                    <div class="cat-top"><span class="cat-name">其他</span><span class="cat-amt num">¥56.83</span></div>
+                    <div class="cat-bot"><div class="bar"><i style="width:2%;background:var(--bar-5)"></i></div><span class="cat-pct">0.9%</span></div>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+        <nav class="tabbar">
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-home"/></svg></span><span>首页</span></a>
+        <a class="tab active"><span class="tic"><svg class="ic"><use href="#i-chart"/></svg></span><span>统计</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-cal"/></svg></span><span>日程</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-check"/></svg></span><span>打卡</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-user"/></svg></span><span>我的</span></a>
+        </nav>
+        <div class="indicator"></div>
+      </div></div></div><figcaption class="pcap"><b>统计</b>总支出 + 日均 + 分类排行（月视图）</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="theme-block">
+    <aside class="tinfo">
+      <div class="tnum">03 / 06</div>
+      <h2>莓果</h2>
+      <div class="ten">BERRY · LIGHT</div>
+      <p class="tdesc">莓粉调，生活化一点但不甜腻；暖粉底 + 深莓主色，记账和打卡显得轻松。</p>
+      <div class="swatches"><span class="sw"><i style="background:#FAF3F6"></i>背景 #FAF3F6</span><span class="sw"><i style="background:#C2477A"></i>主色 #C2477A</span><span class="sw"><i style="background:#FBE4EE"></i>浅底 #FBE4EE</span><span class="sw"><i style="background:#2A1520"></i>文字 #2A1520</span><span class="sw"><i style="background:#FFFFFF"></i>卡片 #FFFFFF</span></div>
+      <p class="tnote">主色 #C2477A · 莓粉 hero · 进度条莓阶 5 级</p>
+    </aside>
+    <div class="phones">
+      <figure><div class="fg"><div class="device"><div class="phone th-berry">
+        <div class="status">
+  <span>18:55</span>
+  <div class="status-r">
+    <svg width="17" height="12" viewBox="0 0 17 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.6" y="5.6" width="3" height="6.4" rx="1"/><rect x="9.2" y="3" width="3" height="9" rx="1"/><rect x="13.8" y="0" width="3" height="12" rx="1"/></svg>
+    <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1.5 4.2a9.2 9.2 0 0 1 13 0"/><path d="M4.2 7a5.4 5.4 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>
+    <div class="battery"><i></i></div>
+  </div>
+</div>
+        <div class="screen">
+          <header class="head">
+            <div class="brand-title">Chihiro</div>
+            <div class="head-acts">
+              <button class="iconbtn"><svg class="ic"><use href="#i-search"/></svg></button>
+            </div>
+          </header>
+          <div class="body">
+            <section class="hero">
+              <div class="hero-top">
+                <span class="hero-kicker">本月结余</span>
+                <span class="hero-period">2026年12月</span>
+              </div>
+              <div class="hero-amt num">+¥12,024.43</div>
+              <div class="hero-split">
+                <div class="hs"><div class="hs-l"><i class="dot" style="background:#4ADE80"></i>收入</div><div class="hs-v num">¥18,500.00</div></div>
+                <div class="hs"><div class="hs-l"><i class="dot" style="background:#FBBF77"></i>支出</div><div class="hs-v num">¥6,475.57</div></div>
+              </div>
+            </section>
+            <div class="list">
+              <div class="month-head"><span>2026年12月</span><em>本月</em></div>
+              <div class="ghead"><span>12月15日 周二</span><em>支出 ¥16.00</em></div>
+              <div class="gcard">
+                <div class="trow"><div class="tico">🍜</div><div class="tmid"><div class="tname">餐饮</div></div><div class="tamt out">-¥16.00</div></div>
+              </div>
+              <div class="ghead"><span>12月13日 周日</span><em>支出 ¥88.80</em></div>
+              <div class="gcard">
+                <div class="trow"><div class="tico">🍜</div><div class="tmid"><div class="tname">餐饮</div></div><div class="tamt out">-¥41.90</div></div>
+                <div class="trow"><div class="tico">🍿</div><div class="tmid"><div class="tname">零食</div><div class="tnote">粉面菜蛋</div></div><div class="tamt out">-¥24.50</div></div>
+                <div class="trow"><div class="tico">🍜</div><div class="tmid"><div class="tname">餐饮</div></div><div class="tamt out">-¥22.40</div></div>
+              </div>
+              <div class="month-head"><span>2026年11月</span><em>更早</em></div>
+              <div class="ghead"><span>11月30日 周一</span><em>支出 ¥32.00</em></div>
+              <div class="gcard">
+                <div class="trow"><div class="tico">🍜</div><div class="tmid"><div class="tname">餐饮</div></div><div class="tamt out">-¥32.00</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button class="fab"><svg class="ic"><use href="#i-plus"/></svg></button>
+        <nav class="tabbar">
+        <a class="tab active"><span class="tic"><svg class="ic"><use href="#i-home"/></svg></span><span>首页</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-chart"/></svg></span><span>统计</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-cal"/></svg></span><span>日程</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-check"/></svg></span><span>打卡</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-user"/></svg></span><span>我的</span></a>
+        </nav>
+        <div class="indicator"></div>
+      </div></div></div><figcaption class="pcap"><b>首页</b>固定本月结余 + 按日分组流水（跨月分隔）</figcaption></figure>
+      <figure><div class="fg"><div class="device"><div class="phone th-berry">
+        <div class="status">
+  <span>18:55</span>
+  <div class="status-r">
+    <svg width="17" height="12" viewBox="0 0 17 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.6" y="5.6" width="3" height="6.4" rx="1"/><rect x="9.2" y="3" width="3" height="9" rx="1"/><rect x="13.8" y="0" width="3" height="12" rx="1"/></svg>
+    <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1.5 4.2a9.2 9.2 0 0 1 13 0"/><path d="M4.2 7a5.4 5.4 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>
+    <div class="battery"><i></i></div>
+  </div>
+</div>
+        <div class="screen">
+          <header class="head">
+            <div class="title">统计</div>
+            <div class="mode-tog"><button class="on">支出</button><button>收入</button></div>
+          </header>
+          <div class="body">
+            <div class="body-pad">
+              <div class="toolbar">
+                <div class="date-nav">
+                  <button class="nbtn"><svg class="ic"><use href="#i-chev-l"/></svg></button>
+                  <span>2026年12月</span>
+                  <button class="nbtn"><svg class="ic"><use href="#i-chev-r"/></svg></button>
+                </div>
+                <div class="seg"><button>周</button><button class="on">月</button><button>年</button></div>
+                <button class="fbtn"><svg class="ic"><use href="#i-filter"/></svg></button>
+              </div>
+              <section class="sum-card">
+                <div class="sum-l">总支出</div>
+                <div class="sum-v">¥6,475.57</div>
+                <div class="sum-subs single">
+                  <div class="sub"><div class="sub-l">日均</div><div class="sub-v num">¥208.89</div><div class="sub-c">÷ 31 天</div></div>
+                </div>
+              </section>
+              <section class="cat-card">
+                <div class="cat-head"><b>分类排行</b><span>共 5 类</span></div>
+                <div class="cat-row">
+                  <div class="cat-ic">🏠</div>
+                  <div class="cat-main">
+                    <div class="cat-top"><span class="cat-name">住房</span><span class="cat-amt num">¥5,700.00</span></div>
+                    <div class="cat-bot"><div class="bar"><i style="width:88.0%;background:var(--bar-1)"></i></div><span class="cat-pct">88.0%</span></div>
+                  </div>
+                </div>
+                <div class="cat-row">
+                  <div class="cat-ic">🍜</div>
+                  <div class="cat-main">
+                    <div class="cat-top"><span class="cat-name">餐饮</span><span class="cat-amt num">¥595.74</span></div>
+                    <div class="cat-bot"><div class="bar"><i style="width:9.2%;background:var(--bar-2)"></i></div><span class="cat-pct">9.2%</span></div>
+                  </div>
+                </div>
+                <div class="cat-row">
+                  <div class="cat-ic">👥</div>
+                  <div class="cat-main">
+                    <div class="cat-top"><span class="cat-name">社交</span><span class="cat-amt num">¥62.00</span></div>
+                    <div class="cat-bot"><div class="bar"><i style="width:2%;background:var(--bar-3)"></i></div><span class="cat-pct">1.0%</span></div>
+                  </div>
+                </div>
+                <div class="cat-row">
+                  <div class="cat-ic">🎬</div>
+                  <div class="cat-main">
+                    <div class="cat-top"><span class="cat-name">娱乐</span><span class="cat-amt num">¥61.00</span></div>
+                    <div class="cat-bot"><div class="bar"><i style="width:2%;background:var(--bar-4)"></i></div><span class="cat-pct">0.9%</span></div>
+                  </div>
+                </div>
+                <div class="cat-row">
+                  <div class="cat-ic">🧾</div>
+                  <div class="cat-main">
+                    <div class="cat-top"><span class="cat-name">其他</span><span class="cat-amt num">¥56.83</span></div>
+                    <div class="cat-bot"><div class="bar"><i style="width:2%;background:var(--bar-5)"></i></div><span class="cat-pct">0.9%</span></div>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+        <nav class="tabbar">
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-home"/></svg></span><span>首页</span></a>
+        <a class="tab active"><span class="tic"><svg class="ic"><use href="#i-chart"/></svg></span><span>统计</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-cal"/></svg></span><span>日程</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-check"/></svg></span><span>打卡</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-user"/></svg></span><span>我的</span></a>
+        </nav>
+        <div class="indicator"></div>
+      </div></div></div><figcaption class="pcap"><b>统计</b>总支出 + 日均 + 分类排行（月视图）</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="theme-block">
+    <aside class="tinfo">
+      <div class="tnum">04 / 06</div>
+      <h2>暖咖</h2>
+      <div class="ten">ROAST · LIGHT</div>
+      <p class="tdesc">手账纸感：暖米底 + 焙茶棕；适合喜欢纸笔、不想要科技蓝紫的人。</p>
+      <div class="swatches"><span class="sw"><i style="background:#F8F4EF"></i>背景 #F8F4EF</span><span class="sw"><i style="background:#8B5A36"></i>主色 #8B5A36</span><span class="sw"><i style="background:#F3E6DB"></i>浅底 #F3E6DB</span><span class="sw"><i style="background:#251A12"></i>文字 #251A12</span><span class="sw"><i style="background:#FFFFFF"></i>卡片 #FFFFFF</span></div>
+      <p class="tnote">主色 #8B5A36 · 暖棕 hero · 进度条棕阶 5 级</p>
+    </aside>
+    <div class="phones">
+      <figure><div class="fg"><div class="device"><div class="phone th-roast">
+        <div class="status">
+  <span>18:55</span>
+  <div class="status-r">
+    <svg width="17" height="12" viewBox="0 0 17 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.6" y="5.6" width="3" height="6.4" rx="1"/><rect x="9.2" y="3" width="3" height="9" rx="1"/><rect x="13.8" y="0" width="3" height="12" rx="1"/></svg>
+    <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1.5 4.2a9.2 9.2 0 0 1 13 0"/><path d="M4.2 7a5.4 5.4 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>
+    <div class="battery"><i></i></div>
+  </div>
+</div>
+        <div class="screen">
+          <header class="head">
+            <div class="brand-title">Chihiro</div>
+            <div class="head-acts">
+              <button class="iconbtn"><svg class="ic"><use href="#i-search"/></svg></button>
+            </div>
+          </header>
+          <div class="body">
+            <section class="hero">
+              <div class="hero-top">
+                <span class="hero-kicker">本月结余</span>
+                <span class="hero-period">2026年12月</span>
+              </div>
+              <div class="hero-amt num">+¥12,024.43</div>
+              <div class="hero-split">
+                <div class="hs"><div class="hs-l"><i class="dot" style="background:#4ADE80"></i>收入</div><div class="hs-v num">¥18,500.00</div></div>
+                <div class="hs"><div class="hs-l"><i class="dot" style="background:#FBBF77"></i>支出</div><div class="hs-v num">¥6,475.57</div></div>
+              </div>
+            </section>
+            <div class="list">
+              <div class="month-head"><span>2026年12月</span><em>本月</em></div>
+              <div class="ghead"><span>12月15日 周二</span><em>支出 ¥16.00</em></div>
+              <div class="gcard">
+                <div class="trow"><div class="tico">🍜</div><div class="tmid"><div class="tname">餐饮</div></div><div class="tamt out">-¥16.00</div></div>
+              </div>
+              <div class="ghead"><span>12月13日 周日</span><em>支出 ¥88.80</em></div>
+              <div class="gcard">
+                <div class="trow"><div class="tico">🍜</div><div class="tmid"><div class="tname">餐饮</div></div><div class="tamt out">-¥41.90</div></div>
+                <div class="trow"><div class="tico">🍿</div><div class="tmid"><div class="tname">零食</div><div class="tnote">粉面菜蛋</div></div><div class="tamt out">-¥24.50</div></div>
+                <div class="trow"><div class="tico">🍜</div><div class="tmid"><div class="tname">餐饮</div></div><div class="tamt out">-¥22.40</div></div>
+              </div>
+              <div class="month-head"><span>2026年11月</span><em>更早</em></div>
+              <div class="ghead"><span>11月30日 周一</span><em>支出 ¥32.00</em></div>
+              <div class="gcard">
+                <div class="trow"><div class="tico">🍜</div><div class="tmid"><div class="tname">餐饮</div></div><div class="tamt out">-¥32.00</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button class="fab"><svg class="ic"><use href="#i-plus"/></svg></button>
+        <nav class="tabbar">
+        <a class="tab active"><span class="tic"><svg class="ic"><use href="#i-home"/></svg></span><span>首页</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-chart"/></svg></span><span>统计</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-cal"/></svg></span><span>日程</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-check"/></svg></span><span>打卡</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-user"/></svg></span><span>我的</span></a>
+        </nav>
+        <div class="indicator"></div>
+      </div></div></div><figcaption class="pcap"><b>首页</b>固定本月结余 + 按日分组流水（跨月分隔）</figcaption></figure>
+      <figure><div class="fg"><div class="device"><div class="phone th-roast">
+        <div class="status">
+  <span>18:55</span>
+  <div class="status-r">
+    <svg width="17" height="12" viewBox="0 0 17 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.6" y="5.6" width="3" height="6.4" rx="1"/><rect x="9.2" y="3" width="3" height="9" rx="1"/><rect x="13.8" y="0" width="3" height="12" rx="1"/></svg>
+    <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1.5 4.2a9.2 9.2 0 0 1 13 0"/><path d="M4.2 7a5.4 5.4 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>
+    <div class="battery"><i></i></div>
+  </div>
+</div>
+        <div class="screen">
+          <header class="head">
+            <div class="title">统计</div>
+            <div class="mode-tog"><button class="on">支出</button><button>收入</button></div>
+          </header>
+          <div class="body">
+            <div class="body-pad">
+              <div class="toolbar">
+                <div class="date-nav">
+                  <button class="nbtn"><svg class="ic"><use href="#i-chev-l"/></svg></button>
+                  <span>2026年12月</span>
+                  <button class="nbtn"><svg class="ic"><use href="#i-chev-r"/></svg></button>
+                </div>
+                <div class="seg"><button>周</button><button class="on">月</button><button>年</button></div>
+                <button class="fbtn"><svg class="ic"><use href="#i-filter"/></svg></button>
+              </div>
+              <section class="sum-card">
+                <div class="sum-l">总支出</div>
+                <div class="sum-v">¥6,475.57</div>
+                <div class="sum-subs single">
+                  <div class="sub"><div class="sub-l">日均</div><div class="sub-v num">¥208.89</div><div class="sub-c">÷ 31 天</div></div>
+                </div>
+              </section>
+              <section class="cat-card">
+                <div class="cat-head"><b>分类排行</b><span>共 5 类</span></div>
+                <div class="cat-row">
+                  <div class="cat-ic">🏠</div>
+                  <div class="cat-main">
+                    <div class="cat-top"><span class="cat-name">住房</span><span class="cat-amt num">¥5,700.00</span></div>
+                    <div class="cat-bot"><div class="bar"><i style="width:88.0%;background:var(--bar-1)"></i></div><span class="cat-pct">88.0%</span></div>
+                  </div>
+                </div>
+                <div class="cat-row">
+                  <div class="cat-ic">🍜</div>
+                  <div class="cat-main">
+                    <div class="cat-top"><span class="cat-name">餐饮</span><span class="cat-amt num">¥595.74</span></div>
+                    <div class="cat-bot"><div class="bar"><i style="width:9.2%;background:var(--bar-2)"></i></div><span class="cat-pct">9.2%</span></div>
+                  </div>
+                </div>
+                <div class="cat-row">
+                  <div class="cat-ic">👥</div>
+                  <div class="cat-main">
+                    <div class="cat-top"><span class="cat-name">社交</span><span class="cat-amt num">¥62.00</span></div>
+                    <div class="cat-bot"><div class="bar"><i style="width:2%;background:var(--bar-3)"></i></div><span class="cat-pct">1.0%</span></div>
+                  </div>
+                </div>
+                <div class="cat-row">
+                  <div class="cat-ic">🎬</div>
+                  <div class="cat-main">
+                    <div class="cat-top"><span class="cat-name">娱乐</span><span class="cat-amt num">¥61.00</span></div>
+                    <div class="cat-bot"><div class="bar"><i style="width:2%;background:var(--bar-4)"></i></div><span class="cat-pct">0.9%</span></div>
+                  </div>
+                </div>
+                <div class="cat-row">
+                  <div class="cat-ic">🧾</div>
+                  <div class="cat-main">
+                    <div class="cat-top"><span class="cat-name">其他</span><span class="cat-amt num">¥56.83</span></div>
+                    <div class="cat-bot"><div class="bar"><i style="width:2%;background:var(--bar-5)"></i></div><span class="cat-pct">0.9%</span></div>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+        <nav class="tabbar">
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-home"/></svg></span><span>首页</span></a>
+        <a class="tab active"><span class="tic"><svg class="ic"><use href="#i-chart"/></svg></span><span>统计</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-cal"/></svg></span><span>日程</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-check"/></svg></span><span>打卡</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-user"/></svg></span><span>我的</span></a>
+        </nav>
+        <div class="indicator"></div>
+      </div></div></div><figcaption class="pcap"><b>统计</b>总支出 + 日均 + 分类排行（月视图）</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="theme-block">
+    <aside class="tinfo">
+      <div class="tnum">05 / 06</div>
+      <h2>琉璃</h2>
+      <div class="ten">GLASS · LIGHT</div>
+      <p class="tdesc">玻璃材质主题：冷灰蓝底、冰透白主卡、磨砂白玻璃卡与悬浮 dock；不靠彩色光斑，靠白渐变、双内高光、白描边与磨砂细噪点出质感。</p>
+      <div class="swatches"><span class="sw"><i style="background:#F0F2F6"></i>背景 #F0F2F6</span><span class="sw"><i style="background:#4F54E4"></i>主色 #4F54E4</span><span class="sw"><i style="background:#E9EBFA"></i>浅底 #E9EBFA</span><span class="sw"><i style="background:#171A33"></i>文字 #171A33</span><span class="sw"><i style="background:rgba(255,255,255,.65)"></i>玻璃卡</span></div>
+      <p class="tnote">主卡冰透白玻璃（版本 1）· blur 26px + 上下双内高光 + 4.5% 噪点 · 主色只用于选中态 / dock 激活 / 进度条 · 低端机降级 88% 白底</p>
+    </aside>
+    <div class="phones">
+      <figure><div class="fg"><div class="device"><div class="phone th-glass">
+        <div class="status">
+  <span>18:55</span>
+  <div class="status-r">
+    <svg width="17" height="12" viewBox="0 0 17 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.6" y="5.6" width="3" height="6.4" rx="1"/><rect x="9.2" y="3" width="3" height="9" rx="1"/><rect x="13.8" y="0" width="3" height="12" rx="1"/></svg>
+    <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1.5 4.2a9.2 9.2 0 0 1 13 0"/><path d="M4.2 7a5.4 5.4 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>
+    <div class="battery"><i></i></div>
+  </div>
+</div>
+        <div class="screen">
+          <header class="head">
+            <div class="brand-title">Chihiro</div>
+            <div class="head-acts">
+              <button class="iconbtn"><svg class="ic"><use href="#i-search"/></svg></button>
+            </div>
+          </header>
+          <div class="body">
+            <section class="hero">
+              <div class="hero-top">
+                <span class="hero-kicker">本月结余</span>
+                <span class="hero-period">2026年12月</span>
+              </div>
+              <div class="hero-amt num">+¥12,024.43</div>
+              <div class="hero-split">
+                <div class="hs"><div class="hs-l"><i class="dot" style="background:#4ADE80"></i>收入</div><div class="hs-v num">¥18,500.00</div></div>
+                <div class="hs"><div class="hs-l"><i class="dot" style="background:#FBBF77"></i>支出</div><div class="hs-v num">¥6,475.57</div></div>
+              </div>
+            </section>
+            <div class="list">
+              <div class="month-head"><span>2026年12月</span><em>本月</em></div>
+              <div class="ghead"><span>12月15日 周二</span><em>支出 ¥16.00</em></div>
+              <div class="gcard">
+                <div class="trow"><div class="tico">🍜</div><div class="tmid"><div class="tname">餐饮</div></div><div class="tamt out">-¥16.00</div></div>
+              </div>
+              <div class="ghead"><span>12月13日 周日</span><em>支出 ¥88.80</em></div>
+              <div class="gcard">
+                <div class="trow"><div class="tico">🍜</div><div class="tmid"><div class="tname">餐饮</div></div><div class="tamt out">-¥41.90</div></div>
+                <div class="trow"><div class="tico">🍿</div><div class="tmid"><div class="tname">零食</div><div class="tnote">粉面菜蛋</div></div><div class="tamt out">-¥24.50</div></div>
+                <div class="trow"><div class="tico">🍜</div><div class="tmid"><div class="tname">餐饮</div></div><div class="tamt out">-¥22.40</div></div>
+              </div>
+              <div class="month-head"><span>2026年11月</span><em>更早</em></div>
+              <div class="ghead"><span>11月30日 周一</span><em>支出 ¥32.00</em></div>
+              <div class="gcard">
+                <div class="trow"><div class="tico">🍜</div><div class="tmid"><div class="tname">餐饮</div></div><div class="tamt out">-¥32.00</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button class="fab"><svg class="ic"><use href="#i-plus"/></svg></button>
+        <nav class="tabbar">
+        <a class="tab active"><span class="tic"><svg class="ic"><use href="#i-home"/></svg></span><span>首页</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-chart"/></svg></span><span>统计</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-cal"/></svg></span><span>日程</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-check"/></svg></span><span>打卡</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-user"/></svg></span><span>我的</span></a>
+        </nav>
+        <div class="indicator"></div>
+      </div></div></div><figcaption class="pcap"><b>首页</b>固定本月结余 + 按日分组流水（跨月分隔）</figcaption></figure>
+      <figure><div class="fg"><div class="device"><div class="phone th-glass">
+        <div class="status">
+  <span>18:55</span>
+  <div class="status-r">
+    <svg width="17" height="12" viewBox="0 0 17 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.6" y="5.6" width="3" height="6.4" rx="1"/><rect x="9.2" y="3" width="3" height="9" rx="1"/><rect x="13.8" y="0" width="3" height="12" rx="1"/></svg>
+    <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1.5 4.2a9.2 9.2 0 0 1 13 0"/><path d="M4.2 7a5.4 5.4 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>
+    <div class="battery"><i></i></div>
+  </div>
+</div>
+        <div class="screen">
+          <header class="head">
+            <div class="title">统计</div>
+            <div class="mode-tog"><button class="on">支出</button><button>收入</button></div>
+          </header>
+          <div class="body">
+            <div class="body-pad">
+              <div class="toolbar">
+                <div class="date-nav">
+                  <button class="nbtn"><svg class="ic"><use href="#i-chev-l"/></svg></button>
+                  <span>2026年12月</span>
+                  <button class="nbtn"><svg class="ic"><use href="#i-chev-r"/></svg></button>
+                </div>
+                <div class="seg"><button>周</button><button class="on">月</button><button>年</button></div>
+                <button class="fbtn"><svg class="ic"><use href="#i-filter"/></svg></button>
+              </div>
+              <section class="sum-card">
+                <div class="sum-l">总支出</div>
+                <div class="sum-v">¥6,475.57</div>
+                <div class="sum-subs single">
+                  <div class="sub"><div class="sub-l">日均</div><div class="sub-v num">¥208.89</div><div class="sub-c">÷ 31 天</div></div>
+                </div>
+              </section>
+              <section class="cat-card">
+                <div class="cat-head"><b>分类排行</b><span>共 5 类</span></div>
+                <div class="cat-row">
+                  <div class="cat-ic">🏠</div>
+                  <div class="cat-main">
+                    <div class="cat-top"><span class="cat-name">住房</span><span class="cat-amt num">¥5,700.00</span></div>
+                    <div class="cat-bot"><div class="bar"><i style="width:88.0%;background:var(--bar-1)"></i></div><span class="cat-pct">88.0%</span></div>
+                  </div>
+                </div>
+                <div class="cat-row">
+                  <div class="cat-ic">🍜</div>
+                  <div class="cat-main">
+                    <div class="cat-top"><span class="cat-name">餐饮</span><span class="cat-amt num">¥595.74</span></div>
+                    <div class="cat-bot"><div class="bar"><i style="width:9.2%;background:var(--bar-2)"></i></div><span class="cat-pct">9.2%</span></div>
+                  </div>
+                </div>
+                <div class="cat-row">
+                  <div class="cat-ic">👥</div>
+                  <div class="cat-main">
+                    <div class="cat-top"><span class="cat-name">社交</span><span class="cat-amt num">¥62.00</span></div>
+                    <div class="cat-bot"><div class="bar"><i style="width:2%;background:var(--bar-3)"></i></div><span class="cat-pct">1.0%</span></div>
+                  </div>
+                </div>
+                <div class="cat-row">
+                  <div class="cat-ic">🎬</div>
+                  <div class="cat-main">
+                    <div class="cat-top"><span class="cat-name">娱乐</span><span class="cat-amt num">¥61.00</span></div>
+                    <div class="cat-bot"><div class="bar"><i style="width:2%;background:var(--bar-4)"></i></div><span class="cat-pct">0.9%</span></div>
+                  </div>
+                </div>
+                <div class="cat-row">
+                  <div class="cat-ic">🧾</div>
+                  <div class="cat-main">
+                    <div class="cat-top"><span class="cat-name">其他</span><span class="cat-amt num">¥56.83</span></div>
+                    <div class="cat-bot"><div class="bar"><i style="width:2%;background:var(--bar-5)"></i></div><span class="cat-pct">0.9%</span></div>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+        <nav class="tabbar">
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-home"/></svg></span><span>首页</span></a>
+        <a class="tab active"><span class="tic"><svg class="ic"><use href="#i-chart"/></svg></span><span>统计</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-cal"/></svg></span><span>日程</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-check"/></svg></span><span>打卡</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-user"/></svg></span><span>我的</span></a>
+        </nav>
+        <div class="indicator"></div>
+      </div></div></div><figcaption class="pcap"><b>统计</b>总支出 + 日均 + 分类排行（月视图）</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="theme-block">
+    <aside class="tinfo">
+      <div class="tnum">06 / 06</div>
+      <h2>夜航</h2>
+      <div class="ten">NIGHT · INDIGO DARK</div>
+      <p class="tdesc">同一套靛紫令牌切到深色：底 / 卡 / 线 / 字全部换成暗色 token，布局零改动。其余主题同样带深色态，可在主题选择页点「深色」查看。</p>
+      <div class="swatches"><span class="sw"><i style="background:#0C0F1A"></i>背景 #0C0F1A</span><span class="sw"><i style="background:#818CF8"></i>主色 #818CF8</span><span class="sw"><i style="background:#262B4A"></i>浅底 #262B4A</span><span class="sw"><i style="background:#ECEEF8"></i>文字 #ECEEF8</span><span class="sw"><i style="background:#161A29"></i>卡片 #161A29</span></div>
+      <p class="tnote">暗底 #0C0F1A · 主色 #818CF8 · 支出/收入提亮为 #FB923C / #34D399</p>
+    </aside>
+    <div class="phones">
+      <figure><div class="fg"><div class="device"><div class="phone th-night">
+        <div class="status">
+  <span>18:55</span>
+  <div class="status-r">
+    <svg width="17" height="12" viewBox="0 0 17 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.6" y="5.6" width="3" height="6.4" rx="1"/><rect x="9.2" y="3" width="3" height="9" rx="1"/><rect x="13.8" y="0" width="3" height="12" rx="1"/></svg>
+    <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1.5 4.2a9.2 9.2 0 0 1 13 0"/><path d="M4.2 7a5.4 5.4 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>
+    <div class="battery"><i></i></div>
+  </div>
+</div>
+        <div class="screen">
+          <header class="head">
+            <div class="brand-title">Chihiro</div>
+            <div class="head-acts">
+              <button class="iconbtn"><svg class="ic"><use href="#i-search"/></svg></button>
+            </div>
+          </header>
+          <div class="body">
+            <section class="hero">
+              <div class="hero-top">
+                <span class="hero-kicker">本月结余</span>
+                <span class="hero-period">2026年12月</span>
+              </div>
+              <div class="hero-amt num">+¥12,024.43</div>
+              <div class="hero-split">
+                <div class="hs"><div class="hs-l"><i class="dot" style="background:#4ADE80"></i>收入</div><div class="hs-v num">¥18,500.00</div></div>
+                <div class="hs"><div class="hs-l"><i class="dot" style="background:#FBBF77"></i>支出</div><div class="hs-v num">¥6,475.57</div></div>
+              </div>
+            </section>
+            <div class="list">
+              <div class="month-head"><span>2026年12月</span><em>本月</em></div>
+              <div class="ghead"><span>12月15日 周二</span><em>支出 ¥16.00</em></div>
+              <div class="gcard">
+                <div class="trow"><div class="tico">🍜</div><div class="tmid"><div class="tname">餐饮</div></div><div class="tamt out">-¥16.00</div></div>
+              </div>
+              <div class="ghead"><span>12月13日 周日</span><em>支出 ¥88.80</em></div>
+              <div class="gcard">
+                <div class="trow"><div class="tico">🍜</div><div class="tmid"><div class="tname">餐饮</div></div><div class="tamt out">-¥41.90</div></div>
+                <div class="trow"><div class="tico">🍿</div><div class="tmid"><div class="tname">零食</div><div class="tnote">粉面菜蛋</div></div><div class="tamt out">-¥24.50</div></div>
+                <div class="trow"><div class="tico">🍜</div><div class="tmid"><div class="tname">餐饮</div></div><div class="tamt out">-¥22.40</div></div>
+              </div>
+              <div class="month-head"><span>2026年11月</span><em>更早</em></div>
+              <div class="ghead"><span>11月30日 周一</span><em>支出 ¥32.00</em></div>
+              <div class="gcard">
+                <div class="trow"><div class="tico">🍜</div><div class="tmid"><div class="tname">餐饮</div></div><div class="tamt out">-¥32.00</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button class="fab"><svg class="ic"><use href="#i-plus"/></svg></button>
+        <nav class="tabbar">
+        <a class="tab active"><span class="tic"><svg class="ic"><use href="#i-home"/></svg></span><span>首页</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-chart"/></svg></span><span>统计</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-cal"/></svg></span><span>日程</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-check"/></svg></span><span>打卡</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-user"/></svg></span><span>我的</span></a>
+        </nav>
+        <div class="indicator"></div>
+      </div></div></div><figcaption class="pcap"><b>首页</b>固定本月结余 + 按日分组流水（跨月分隔）</figcaption></figure>
+      <figure><div class="fg"><div class="device"><div class="phone th-night">
+        <div class="status">
+  <span>18:55</span>
+  <div class="status-r">
+    <svg width="17" height="12" viewBox="0 0 17 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.6" y="5.6" width="3" height="6.4" rx="1"/><rect x="9.2" y="3" width="3" height="9" rx="1"/><rect x="13.8" y="0" width="3" height="12" rx="1"/></svg>
+    <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1.5 4.2a9.2 9.2 0 0 1 13 0"/><path d="M4.2 7a5.4 5.4 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>
+    <div class="battery"><i></i></div>
+  </div>
+</div>
+        <div class="screen">
+          <header class="head">
+            <div class="title">统计</div>
+            <div class="mode-tog"><button class="on">支出</button><button>收入</button></div>
+          </header>
+          <div class="body">
+            <div class="body-pad">
+              <div class="toolbar">
+                <div class="date-nav">
+                  <button class="nbtn"><svg class="ic"><use href="#i-chev-l"/></svg></button>
+                  <span>2026年12月</span>
+                  <button class="nbtn"><svg class="ic"><use href="#i-chev-r"/></svg></button>
+                </div>
+                <div class="seg"><button>周</button><button class="on">月</button><button>年</button></div>
+                <button class="fbtn"><svg class="ic"><use href="#i-filter"/></svg></button>
+              </div>
+              <section class="sum-card">
+                <div class="sum-l">总支出</div>
+                <div class="sum-v">¥6,475.57</div>
+                <div class="sum-subs single">
+                  <div class="sub"><div class="sub-l">日均</div><div class="sub-v num">¥208.89</div><div class="sub-c">÷ 31 天</div></div>
+                </div>
+              </section>
+              <section class="cat-card">
+                <div class="cat-head"><b>分类排行</b><span>共 5 类</span></div>
+                <div class="cat-row">
+                  <div class="cat-ic">🏠</div>
+                  <div class="cat-main">
+                    <div class="cat-top"><span class="cat-name">住房</span><span class="cat-amt num">¥5,700.00</span></div>
+                    <div class="cat-bot"><div class="bar"><i style="width:88.0%;background:var(--bar-1)"></i></div><span class="cat-pct">88.0%</span></div>
+                  </div>
+                </div>
+                <div class="cat-row">
+                  <div class="cat-ic">🍜</div>
+                  <div class="cat-main">
+                    <div class="cat-top"><span class="cat-name">餐饮</span><span class="cat-amt num">¥595.74</span></div>
+                    <div class="cat-bot"><div class="bar"><i style="width:9.2%;background:var(--bar-2)"></i></div><span class="cat-pct">9.2%</span></div>
+                  </div>
+                </div>
+                <div class="cat-row">
+                  <div class="cat-ic">👥</div>
+                  <div class="cat-main">
+                    <div class="cat-top"><span class="cat-name">社交</span><span class="cat-amt num">¥62.00</span></div>
+                    <div class="cat-bot"><div class="bar"><i style="width:2%;background:var(--bar-3)"></i></div><span class="cat-pct">1.0%</span></div>
+                  </div>
+                </div>
+                <div class="cat-row">
+                  <div class="cat-ic">🎬</div>
+                  <div class="cat-main">
+                    <div class="cat-top"><span class="cat-name">娱乐</span><span class="cat-amt num">¥61.00</span></div>
+                    <div class="cat-bot"><div class="bar"><i style="width:2%;background:var(--bar-4)"></i></div><span class="cat-pct">0.9%</span></div>
+                  </div>
+                </div>
+                <div class="cat-row">
+                  <div class="cat-ic">🧾</div>
+                  <div class="cat-main">
+                    <div class="cat-top"><span class="cat-name">其他</span><span class="cat-amt num">¥56.83</span></div>
+                    <div class="cat-bot"><div class="bar"><i style="width:2%;background:var(--bar-5)"></i></div><span class="cat-pct">0.9%</span></div>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+        <nav class="tabbar">
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-home"/></svg></span><span>首页</span></a>
+        <a class="tab active"><span class="tic"><svg class="ic"><use href="#i-chart"/></svg></span><span>统计</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-cal"/></svg></span><span>日程</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-check"/></svg></span><span>打卡</span></a>
+        <a class="tab"><span class="tic"><svg class="ic"><use href="#i-user"/></svg></span><span>我的</span></a>
+        </nav>
+        <div class="indicator"></div>
+      </div></div></div><figcaption class="pcap"><b>统计</b>总支出 + 日均 + 分类排行（月视图）</figcaption></figure>
+    </div>
+  </section>
+
+  <div class="stage-foot">说明：靛紫、墨白两套已有完整 5 屏（首页 / 统计 / 日程 / 打卡 / 我的），见 <b>ui-redesign-a-indigo-v2.html</b> 与 <b>ui-redesign-b-mono-v2.html</b>；琉璃（玻璃）为第 7 套主题，主卡冰透白玻璃（版本 1，来源 <b>ui-glass-versions.html</b>），白玻璃卡 + 悬浮 dock，本页展示其首页 / 统计（浅色）；深色玻璃令牌待补。其余主题深色态按各自令牌切换。本页为设计稿，未改 Flutter 代码。</div>
+</main>
+</body>
+</html>

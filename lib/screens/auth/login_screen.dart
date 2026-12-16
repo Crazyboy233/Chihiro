@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../constants/colors.dart';
+import '../../constants/app_tokens.dart';
 import '../../providers/account_provider.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -51,24 +51,24 @@ class _LoginScreenState extends State<LoginScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 // Logo
-                const Icon(
+                Icon(
                   Icons.account_balance_wallet_outlined,
                   size: 64,
-                  color: AppColors.primary,
+                  color: context.tokens.primary,
                 ),
                 const SizedBox(height: 16),
-                const Text(
+                Text(
                   'Chihiro',
                   style: TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.primary,
+                    color: context.tokens.primary,
                   ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   _isLogin ? '欢迎回来' : '创建新账号',
-                  style: TextStyle(fontSize: 14, color: AppColors.ts(context)),
+                  style: TextStyle(fontSize: 14, color: context.tokens.ink2),
                 ),
                 const SizedBox(height: 40),
 
@@ -92,19 +92,19 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: ElevatedButton(
                     onPressed: accountProvider.isLoading ? null : _submit,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
+                      backgroundColor: context.tokens.primary,
+                      foregroundColor: context.tokens.onPrimary,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
                     child: accountProvider.isLoading
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 20,
                             height: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: context.tokens.onPrimary,
                             ),
                           )
                         : Text(
@@ -123,7 +123,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   },
                   child: Text(
                     _isLogin ? '还没有账号？去注册' : '已有账号？去登录',
-                    style: const TextStyle(color: AppColors.primary),
+                    style: TextStyle(color: context.tokens.primary),
                   ),
                 ),
               ],
@@ -148,7 +148,7 @@ class _LoginScreenState extends State<LoginScreen> {
         await provider.login(username);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('登录成功'), backgroundColor: Colors.green),
+            SnackBar(content: Text('登录成功'), backgroundColor: context.tokens.income),
           );
           if (Navigator.canPop(context)) {
             Navigator.pop(context);
@@ -158,9 +158,9 @@ class _LoginScreenState extends State<LoginScreen> {
         await provider.register(username);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text('注册成功，请登录'),
-              backgroundColor: Colors.green,
+              backgroundColor: context.tokens.income,
             ),
           );
           setState(() => _isLogin = true);
@@ -173,7 +173,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _showError(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg), backgroundColor: Colors.red[400]),
+      SnackBar(content: Text(msg), backgroundColor: context.tokens.error),
     );
   }
 }

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../constants/colors.dart';
+import '../../constants/app_tokens.dart';
 
 // ============== 版本更新说明数据 ==============
 class ChangelogEntry {
@@ -166,7 +166,7 @@ class ChangelogScreen extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
-        border: Border.all(color: AppColors.ts(context)),
+        border: Border.all(color: context.tokens.ink2),
         borderRadius: BorderRadius.circular(12),
       ),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
@@ -189,7 +189,7 @@ class ChangelogScreen extends StatelessWidget {
               const SizedBox(width: 12),
               Text(
                 entry.date,
-                style: TextStyle(fontSize: 12, color: AppColors.ts(context)),
+                style: TextStyle(fontSize: 12, color: context.tokens.ink2),
               ),
             ],
           ),
@@ -197,9 +197,9 @@ class ChangelogScreen extends StatelessWidget {
 
           // 新增功能
           if (entry.newFeatures.isNotEmpty) ...[
-            const _SectionHeader(
+            _SectionHeader(
               label: '✨ 新增功能',
-              color: Color(0xFF6366F1),
+              color: context.tokens.primary,
             ),
             const SizedBox(height: 8),
             ...entry.newFeatures.map((item) => _buildItem(context, item)),
@@ -209,9 +209,9 @@ class ChangelogScreen extends StatelessWidget {
           // 优化
           if (entry.optimizations.isNotEmpty) ...[
             const SizedBox(height: 6),
-            const _SectionHeader(
+            _SectionHeader(
               label: '🔧 优化',
-              color: Color(0xFF10B981),
+              color: context.tokens.income,
             ),
             const SizedBox(height: 8),
             ...entry.optimizations.map((item) => _buildItem(context, item)),
@@ -220,9 +220,9 @@ class ChangelogScreen extends StatelessWidget {
           // 修复bug
           if (entry.bugFixes.isNotEmpty) ...[
             const SizedBox(height: 6),
-            const _SectionHeader(
+            _SectionHeader(
               label: '🐛 修复bug',
-              color: Color(0xFFEF4444),
+              color: context.tokens.error,
             ),
             const SizedBox(height: 8),
             ...entry.bugFixes.map((item) => _buildItem(context, item)),
@@ -244,7 +244,7 @@ class ChangelogScreen extends StatelessWidget {
               width: 4,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.ts(context),
+                color: context.tokens.ink2,
                 shape: BoxShape.circle,
               ),
             ),

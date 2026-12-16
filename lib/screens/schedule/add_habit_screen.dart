@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/habit_goal.dart';
 import '../../providers/habit_provider.dart';
+import '../../constants/app_tokens.dart';
 
 class AddHabitScreen extends StatefulWidget {
   final HabitGoal? goal;
@@ -170,7 +171,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('删除', style: TextStyle(color: Color(0xFFEF4444))),
+            child: Text('删除', style: TextStyle(color: context.tokens.error)),
           ),
         ],
       ),
@@ -250,12 +251,12 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
                           fontSize: 17,
                           fontWeight: FontWeight.w600,
                         ),
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           hintText: '目标名称',
                           hintStyle: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w500,
-                            color: Color(0xFF94A3B8),
+                            color: context.tokens.ink3,
                           ),
                           border: InputBorder.none,
                           contentPadding: EdgeInsets.zero,
@@ -284,10 +285,10 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
                   controller: _descriptionController,
                   maxLines: 3,
                   style: const TextStyle(fontSize: 15),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     hintText: '描述（可选）',
                     hintStyle: TextStyle(
-                      color: Color(0xFF94A3B8),
+                      color: context.tokens.ink3,
                       fontSize: 15,
                     ),
                     border: InputBorder.none,
@@ -330,7 +331,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
                             decoration: BoxDecoration(
                               color: isSelected
                                   ? color.withValues(alpha: 0.2)
-                                  : const Color(0xFFF1F5F9),
+                                  : context.tokens.surface2,
                               border: Border.all(
                                 color: isSelected ? color : Colors.transparent,
                                 width: 2,
@@ -431,11 +432,11 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           '开始日期',
                           style: TextStyle(
                             fontSize: 13,
-                            color: Color(0xFF94A3B8),
+                            color: context.tokens.ink3,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -506,11 +507,11 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           '截止日期',
                           style: TextStyle(
                             fontSize: 13,
-                            color: Color(0xFF94A3B8),
+                            color: context.tokens.ink3,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -521,7 +522,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
-                            color: _endDate == null ? const Color(0xFF94A3B8) : null,
+                            color: _endDate == null ? context.tokens.ink3 : null,
                           ),
                         ),
                       ],
@@ -569,9 +570,9 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
                               _endDate = null;
                             });
                           },
-                          child: const Icon(
+                          child: Icon(
                             Icons.cancel_rounded,
-                            color: Color(0xFF94A3B8),
+                            color: context.tokens.ink3,
                             size: 22,
                           ),
                         ),
@@ -631,7 +632,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
                               width: 40,
                               height: 40,
                               decoration: BoxDecoration(
-                                color: isSelected ? color : const Color(0xFFF1F5F9),
+                                color: isSelected ? color : context.tokens.surface2,
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Center(
@@ -640,7 +641,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
                                   style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w600,
-                                    color: isSelected ? Colors.white : const Color(0xFF64748B),
+                                    color: isSelected ? Colors.white : context.tokens.ink2,
                                   ),
                                 ),
                               ),
@@ -670,7 +671,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
                               width: 36,
                               height: 36,
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF1F5F9),
+                                color: context.tokens.surface2,
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: const Icon(Icons.remove, size: 20),
@@ -707,7 +708,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
                               width: 36,
                               height: 36,
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF1F5F9),
+                                color: context.tokens.surface2,
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: const Icon(Icons.add, size: 20),
@@ -723,9 +724,9 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
                       const SizedBox(height: 8),
                       Text(
                         '从 ${_startDate.year}年${_startDate.month}月${_startDate.day}日 开始，每过 $_intervalDays 天打卡一次',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
-                          color: Color(0xFF94A3B8),
+                          color: context.tokens.ink3,
                         ),
                       ),
                     ],
@@ -762,17 +763,17 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
                   child: OutlinedButton(
                     onPressed: _delete,
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: Color(0xFFEF4444), width: 1.5),
+                      side: BorderSide(color: context.tokens.error, width: 1.5),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    child: const Text(
+                    child: Text(
                       '删除目标',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFFEF4444),
+                        color: context.tokens.error,
                       ),
                     ),
                   ),
@@ -798,7 +799,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? color : const Color(0xFFF1F5F9),
+          color: isSelected ? color : context.tokens.surface2,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: isSelected ? color : Colors.transparent,
@@ -810,7 +811,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-            color: isSelected ? Colors.white : const Color(0xFF64748B),
+            color: isSelected ? Colors.white : context.tokens.ink2,
           ),
         ),
       ),

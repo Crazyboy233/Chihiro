@@ -53,8 +53,8 @@ class MyApp extends StatelessWidget {
             Locale('en', 'US'),
           ],
           locale: const Locale('zh', 'CN'),
-          theme: AppTheme.lightTheme,
-          darkTheme: AppTheme.darkTheme,
+          theme: AppTheme.fromTokens(themeProvider.tokensFor(dark: false)),
+          darkTheme: AppTheme.fromTokens(themeProvider.tokensFor(dark: true)),
           themeMode: themeProvider.themeMode,
           initialRoute: AppRoutes.home,
           routes: {

@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:table_calendar/table_calendar.dart';
-import '../../constants/colors.dart';
+import '../../constants/app_tokens.dart';
 import '../../models/schedule.dart';
 import '../../providers/schedule_provider.dart';
 import '../../utils/holiday_service.dart';
@@ -170,7 +170,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
             _loadData();
           }
         },
-        backgroundColor: const Color(0xFFFF9800),
+        backgroundColor: context.tokens.primary,
         child: const Icon(Icons.add, size: 32),
       ),
     );
@@ -183,14 +183,14 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       child: Container(
         decoration: BoxDecoration(
           color: cs.surface,
-          border: Border(bottom: BorderSide(color: AppColors.ts(context), width: 0.5)),
+          border: Border(bottom: BorderSide(color: context.tokens.ink2, width: 0.5)),
         ),
         child: SafeArea(
           child: Row(
             children: [
               // 上个月
               IconButton(
-                icon: Icon(Icons.chevron_left, color: AppColors.ts(context), size: 28),
+                icon: Icon(Icons.chevron_left, color: context.tokens.ink2, size: 28),
                 onPressed: () => _goToPreviousMonth(),
               ),
               const Spacer(),
@@ -210,19 +210,19 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                       ),
                     ),
                     const SizedBox(width: 4),
-                    Icon(Icons.arrow_drop_down, color: AppColors.ts(context)),
+                    Icon(Icons.arrow_drop_down, color: context.tokens.ink2),
                   ],
                 ),
               ),
               const Spacer(),
               // 下个月
               IconButton(
-                icon: Icon(Icons.chevron_right, color: AppColors.ts(context), size: 28),
+                icon: Icon(Icons.chevron_right, color: context.tokens.ink2, size: 28),
                 onPressed: () => _goToNextMonth(),
               ),
               // 搜索
               IconButton(
-                icon: Icon(Icons.search, color: AppColors.ts(context)),
+                icon: Icon(Icons.search, color: context.tokens.ink2),
                 onPressed: () {},
               ),
             ],
@@ -256,7 +256,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     return Container(
       height: 40,
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.ts(context), width: 0.5)),
+        border: Border(bottom: BorderSide(color: context.tokens.ink2, width: 0.5)),
       ),
       child: Row(
         children: List.generate(7, (index) {
@@ -268,7 +268,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                 weekdays[index],
                 style: TextStyle(
                   fontSize: 14,
-                  color: isWeekend ? Colors.orange : AppColors.ts(context),
+                  color: isWeekend ? context.tokens.expense : context.tokens.ink2,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -397,7 +397,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.ts(context), width: 0.5)),
+        border: Border(bottom: BorderSide(color: context.tokens.ink2, width: 0.5)),
       ),
       child: Stack(
         children: [
@@ -421,7 +421,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                 for (final info in barInfos) {
                   final color = info.schedule.color != null
                       ? Color(int.parse('0xFF${info.schedule.color!.replaceFirst('#', '')}'))
-                      : const Color(0xFFFFB74D);
+                      : context.tokens.primary;
                   final left = info.startCol * cellW + barPadding;
                   final width = (info.endCol - info.startCol + 1) * cellW - barPadding * 2;
 
@@ -487,12 +487,12 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     final holidayName = holidayInfo.name;
 
     Color getDateColor() {
-      if (isSelected) return Colors.white;
-      if (!isCurrentMonth) return AppColors.ts(context);
-      if (isToday) return AppColors.primary;
+      if (isSelected) return context.tokens.onPrimary;
+      if (!isCurrentMonth) return context.tokens.ink2;
+      if (isToday) return context.tokens.primary;
       // 节假日显示绿色
-      if (isPublicHoliday) return Colors.green[700]!;
-      if (isWeekend) return Colors.orange;
+      if (isPublicHoliday) return context.tokens.incomeInk;
+      if (isWeekend) return context.tokens.expense;
       return cs.onSurface;
     }
 
@@ -508,7 +508,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         clipBehavior: Clip.hardEdge,
         decoration: BoxDecoration(
           border: Border(
-            right: BorderSide(color: AppColors.ts(context), width: 0.5),
+            right: BorderSide(color: context.tokens.ink2, width: 0.5),
           ),
         ),
         child: Column(
@@ -531,7 +531,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                           '第$weekNumber周',
                           style: TextStyle(
                             fontSize: 9,
-                            color: AppColors.ts(context),
+                            color: context.tokens.ink2,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -547,8 +547,8 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                                 child: Container(
                                   decoration: BoxDecoration(
                                     color: isSelected
-                                        ? AppColors.primary
-                                        : AppColors.primary.withValues(alpha: 0.1),
+                                        ? context.tokens.primary
+                                        : context.tokens.primary.withValues(alpha: 0.1),
                                     shape: BoxShape.circle,
                                   ),
                                 ),
@@ -574,15 +574,15 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                             margin: const EdgeInsets.only(left: 2),
                             padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
                             decoration: BoxDecoration(
-                              color: Colors.orange[50],
+                              color: context.tokens.expenseSoft,
                               borderRadius: BorderRadius.circular(3),
-                              border: Border.all(color: Colors.orange[200]!, width: 0.5),
+                              border: Border.all(color: context.tokens.expense.withValues(alpha: 0.30), width: 0.5),
                             ),
                             child: Text(
                               '班',
                               style: TextStyle(
                                 fontSize: 9,
-                                color: Colors.orange[700],
+                                color: context.tokens.expenseInk,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -592,15 +592,15 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                             margin: const EdgeInsets.only(left: 2),
                             padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
                             decoration: BoxDecoration(
-                              color: Colors.green[50],
+                              color: context.tokens.incomeSoft,
                               borderRadius: BorderRadius.circular(3),
-                              border: Border.all(color: Colors.green[200]!, width: 0.5),
+                              border: Border.all(color: context.tokens.income.withValues(alpha: 0.30), width: 0.5),
                             ),
                             child: Text(
                               '休',
                               style: TextStyle(
                                 fontSize: 9,
-                                color: Colors.green[700],
+                                color: context.tokens.incomeInk,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -619,7 +619,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                   holidayName,
                   style: TextStyle(
                     fontSize: 10,
-                    color: isPublicHoliday ? Colors.green[700]! : Colors.orange[700]!,
+                    color: isPublicHoliday ? context.tokens.incomeInk : context.tokens.expenseInk,
                     fontWeight: FontWeight.w500,
                   ),
                   maxLines: 1,
@@ -655,7 +655,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       final schedule = daySchedules[i];
       final color = schedule.color != null
           ? Color(int.parse('0xFF${schedule.color!.replaceFirst('#', '')}'))
-          : const Color(0xFFFFB74D);
+          : context.tokens.primary;
       
       final displayText = schedule.title.length > 6
           ? schedule.title.substring(0, 6)
@@ -689,7 +689,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         Text(
           '+$remaining',
           style: TextStyle(
-            color: AppColors.ts(context),
+            color: context.tokens.ink2,
             fontSize: rowHeight > 100 ? 10 : 9,
             fontWeight: FontWeight.w500,
           ),
@@ -741,7 +741,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: AppColors.ts(context),
+                      color: context.tokens.ink2,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -765,11 +765,11 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                               Row(
                                 children: [
                                   if (isToday)
-                                    const Text(
+                                    Text(
                                       '今天',
                                       style: TextStyle(
                                         fontSize: 13,
-                                        color: AppColors.primary,
+                                        color: context.tokens.primary,
                                       ),
                                     ),
                                   if (holidayTitle.isNotEmpty) ...[
@@ -781,13 +781,13 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                                       ),
                                       decoration: BoxDecoration(
                                         color: isHoliday
-                                            ? Colors.green[50]
-                                            : Colors.orange[50],
+                                            ? context.tokens.incomeSoft
+                                            : context.tokens.expenseSoft,
                                         borderRadius: BorderRadius.circular(6),
                                         border: Border.all(
                                           color: isHoliday
-                                              ? Colors.green[200]!
-                                              : Colors.orange[200]!,
+                                              ? context.tokens.income.withValues(alpha: 0.30)
+                                              : context.tokens.expense.withValues(alpha: 0.30),
                                           width: 0.5,
                                         ),
                                       ),
@@ -797,8 +797,8 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                                           fontSize: 12,
                                           fontWeight: FontWeight.w600,
                                           color: isHoliday
-                                              ? Colors.green[700]
-                                              : Colors.orange[700],
+                                              ? context.tokens.incomeInk
+                                              : context.tokens.expenseInk,
                                         ),
                                       ),
                                     ),
@@ -808,7 +808,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                                       '共 ${daySchedules.length} 项日程',
                                       style: TextStyle(
                                         fontSize: 13,
-                                        color: AppColors.ts(context),
+                                        color: context.tokens.ink2,
                                       ),
                                     ),
                                 ],
@@ -820,15 +820,15 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                             decoration: BoxDecoration(
-                              color: AppColors.primary.withValues(alpha: 0.1),
+                              color: context.tokens.primary.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
                               '${daySchedules.length} 项',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.primary,
+                                color: context.tokens.primary,
                               ),
                             ),
                           ),
@@ -871,8 +871,8 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                           );
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: Colors.white,
+                          backgroundColor: context.tokens.primary,
+                          foregroundColor: context.tokens.onPrimary,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
@@ -904,14 +904,14 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           Icon(
             Icons.event_available,
             size: 64,
-            color: AppColors.ts(context),
+            color: context.tokens.ink2,
           ),
           const SizedBox(height: 14),
           Text(
             '这一天还没有安排',
             style: TextStyle(
               fontSize: 15,
-              color: AppColors.ts(context),
+              color: context.tokens.ink2,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -920,7 +920,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
             '点击下方按钮开始规划吧',
             style: TextStyle(
               fontSize: 13,
-              color: AppColors.ts(context),
+              color: context.tokens.ink2,
             ),
           ),
         ],
@@ -932,7 +932,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     final cs = Theme.of(context).colorScheme;
     final color = schedule.color != null
         ? Color(int.parse('0xFF${schedule.color!.replaceFirst('#', '')}'))
-        : const Color(0xFFFFB74D);
+        : context.tokens.primary;
     final isAllDay = schedule.isAllDay == 1;
     final startDateTime = DateTime.tryParse(schedule.startTime);
     final endDateTime = schedule.endTime != null
@@ -971,10 +971,10 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         decoration: BoxDecoration(
           color: cs.surface,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.ts(context), width: 1),
+          border: Border.all(color: context.tokens.ink2, width: 1),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
+              color: context.tokens.ink.withValues(alpha: 0.03),
               blurRadius: 6,
               offset: const Offset(0, 2),
             ),
@@ -1051,7 +1051,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                         width: double.infinity,
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8F9FA),
+                          color: context.tokens.surface2,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Row(
@@ -1060,7 +1060,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                             Icon(
                               Icons.edit_note,
                               size: 16,
-                              color: AppColors.ts(context),
+                              color: context.tokens.ink2,
                             ),
                             const SizedBox(width: 8),
                             Expanded(
@@ -1068,7 +1068,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                                 schedule.description!,
                                 style: TextStyle(
                                   fontSize: 14,
-                                  color: AppColors.ts(context),
+                                  color: context.tokens.ink2,
                                   height: 1.4,
                                 ),
                               ),
@@ -1197,7 +1197,7 @@ class _YearMonthPickerDialogState extends State<_YearMonthPickerDialog> {
             // 年份
             Text(
               '年份',
-              style: TextStyle(fontSize: 14, color: AppColors.ts(context)),
+              style: TextStyle(fontSize: 14, color: context.tokens.ink2),
             ),
             const SizedBox(height: 8),
             Container(
@@ -1208,7 +1208,7 @@ class _YearMonthPickerDialogState extends State<_YearMonthPickerDialog> {
               ),
               child: RawScrollbar(
                 controller: _yearScrollController,
-                thumbColor: AppColors.ts(context),
+                thumbColor: context.tokens.ink2,
                 radius: const Radius.circular(4),
                 thickness: 3,
                 child: SingleChildScrollView(
@@ -1249,7 +1249,7 @@ class _YearMonthPickerDialogState extends State<_YearMonthPickerDialog> {
             // 月份（固定 4x3 网格）
             Text(
               '月份',
-              style: TextStyle(fontSize: 14, color: AppColors.ts(context)),
+              style: TextStyle(fontSize: 14, color: context.tokens.ink2),
             ),
             const SizedBox(height: 8),
             Container(
@@ -1294,8 +1294,8 @@ class _YearMonthPickerDialogState extends State<_YearMonthPickerDialog> {
                     widget.onConfirmed(_pickYear, _pickMonth);
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
+                    backgroundColor: context.tokens.primary,
+                    foregroundColor: context.tokens.onPrimary,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 18,
@@ -1326,10 +1326,10 @@ class _YearMonthPickerDialogState extends State<_YearMonthPickerDialog> {
       },
       child: Container(
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary : cs.surface,
+          color: isSelected ? context.tokens.primary : cs.surface,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isSelected ? AppColors.primary : AppColors.ts(context),
+            color: isSelected ? context.tokens.primary : context.tokens.ink2,
             width: 1,
           ),
         ),
@@ -1339,7 +1339,7 @@ class _YearMonthPickerDialogState extends State<_YearMonthPickerDialog> {
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: isSelected ? Colors.white : cs.onSurface,
+            color: isSelected ? context.tokens.onPrimary : cs.onSurface,
           ),
         ),
       ),
@@ -1358,10 +1358,10 @@ class _YearMonthPickerDialogState extends State<_YearMonthPickerDialog> {
       },
       child: Container(
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary : cs.surface,
+          color: isSelected ? context.tokens.primary : cs.surface,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isSelected ? AppColors.primary : AppColors.ts(context),
+            color: isSelected ? context.tokens.primary : context.tokens.ink2,
             width: 1,
           ),
         ),
@@ -1372,7 +1372,7 @@ class _YearMonthPickerDialogState extends State<_YearMonthPickerDialog> {
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: isSelected ? Colors.white : cs.onSurface,
+            color: isSelected ? context.tokens.onPrimary : cs.onSurface,
           ),
         ),
       ),

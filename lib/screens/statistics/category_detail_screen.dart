@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../constants/colors.dart';
+import '../../constants/app_tokens.dart';
 import '../../models/category.dart';
 import '../../services/database_service.dart';
 import '../../utils/number_utils.dart';
@@ -101,7 +101,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                   '共 $count 笔记录',
                   style: TextStyle(
                     fontSize: 13,
-                    color: AppColors.ts(context),
+                    color: context.tokens.ink2,
                   ),
                 ),
               ],
@@ -123,7 +123,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                 widget.type == 'income' ? '收入' : '支出',
                 style: TextStyle(
                   fontSize: 12,
-                  color: AppColors.ts(context),
+                  color: context.tokens.ink2,
                 ),
               ),
             ],
@@ -138,11 +138,11 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.inbox_outlined, size: 64, color: AppColors.ts(context)),
+          Icon(Icons.inbox_outlined, size: 64, color: context.tokens.ink2),
           const SizedBox(height: 16),
           Text(
             '所选日期范围内没有记录',
-            style: TextStyle(color: AppColors.ts(context).withValues(alpha: 0.8)),
+            style: TextStyle(color: context.tokens.ink2.withValues(alpha: 0.8)),
           ),
         ],
       ),
@@ -196,7 +196,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.ts(context),
+                    color: context.tokens.ink2,
                   ),
                 ),
                 Text(
@@ -256,7 +256,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                             '无备注',
                             style: TextStyle(
                               fontSize: 14,
-                              color: AppColors.ts(context),
+                              color: context.tokens.ink2,
                               fontStyle: FontStyle.italic,
                             ),
                           ),
@@ -265,7 +265,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                           _formatTime(tx['created_at'] as String?),
                           style: TextStyle(
                             fontSize: 12,
-                            color: AppColors.ts(context),
+                            color: context.tokens.ink2,
                           ),
                         ),
                       ],

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../constants/colors.dart';
+import '../../constants/app_tokens.dart';
 import '../../providers/account_provider.dart';
 import '../../providers/book_provider.dart';
 import '../../providers/category_provider.dart';
@@ -9,6 +9,7 @@ import '../../providers/habit_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../utils/db_helper.dart';
 import 'data_management_screen.dart';
+import 'appearance_screen.dart';
 import 'about_screen.dart';
 import 'changelog_screen.dart';
 import '../auth/login_screen.dart';
@@ -182,7 +183,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         content: Text('确定要删除「${book.name}」吗？\n\n该账本下的所有数据将被永久删除，无法恢复。'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('删除', style: TextStyle(color: Colors.red))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('删除', style: TextStyle(color: context.tokens.error))),
         ],
       ),
     );
@@ -233,60 +234,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   // ======================== 外观 ========================
-
-  void _showThemeDialog(ThemeProvider themeProvider) {
-    final cs = Theme.of(context).colorScheme;
-    final currentMode = themeProvider.themeMode;
-
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('选择主题模式'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: ThemeMode.values.map((mode) {
-            String label;
-            IconData icon;
-            switch (mode) {
-              case ThemeMode.system:
-                label = '跟随系统';
-                icon = Icons.settings_suggest;
-              case ThemeMode.light:
-                label = '浅色模式';
-                icon = Icons.light_mode;
-              case ThemeMode.dark:
-                label = '深色模式';
-                icon = Icons.dark_mode;
-            }
-            return RadioListTile<ThemeMode>(
-              value: mode,
-              groupValue: currentMode,
-              title: Row(
-                children: [
-                  Icon(icon, size: 20, color: cs.primary),
-                  const SizedBox(width: 10),
-                  Text(label),
-                ],
-              ),
-              activeColor: cs.primary,
-              onChanged: (v) {
-                if (v != null) {
-                  themeProvider.setThemeMode(v);
-                  Navigator.pop(ctx);
-                }
-              },
-            );
-          }).toList(),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('取消'),
-          ),
-        ],
-      ),
-    );
-  }
 
   // ======================== 构建 ========================
 
@@ -349,7 +296,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: cs.onSurface)),
                               const SizedBox(height: 2),
                               Text('当前登录',
-                                  style: TextStyle(fontSize: 12, color: AppColors.ts(context))),
+                                  style: TextStyle(fontSize: 12, color: context.tokens.ink2)),
                             ],
                           ),
                         ),
@@ -368,7 +315,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ],
                 // 账号列表
                 if (accounts.length > 1) ...[
-                  Divider(height: 1, indent: 16, color: AppColors.dv(context)),
+                  Divider(height: 1, indent: 16, color: context.tokens.line2),
                   ...accounts.where((a) => currentAccount == null || a.id != currentAccount.id).map((a) =>
                     _buildSubTileWithAction(
                       Icons.account_circle_outlined, a.username,
@@ -377,7 +324,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ),
                 ],
-                Divider(height: 1, indent: 16, color: AppColors.dv(context)),
+                Divider(height: 1, indent: 16, color: context.tokens.line2),
                 _buildSubTile(Icons.person_add, '添加新账号', _addAccount),
               ],
             ),
@@ -413,7 +360,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: cs.onSurface)),
                               const SizedBox(height: 2),
                               Text('当前使用中',
-                                  style: TextStyle(fontSize: 12, color: AppColors.ts(context))),
+                                  style: TextStyle(fontSize: 12, color: context.tokens.ink2)),
                             ],
                           ),
                         ),
@@ -428,7 +375,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ],
                 // 其他账本
                 if (books.where((b) => currentBook == null || b.id != currentBook.id).isNotEmpty) ...[
-                  Divider(height: 1, indent: 16, color: AppColors.dv(context)),
+                  Divider(height: 1, indent: 16, color: context.tokens.line2),
                   ...books.where((b) => currentBook == null || b.id != currentBook.id).map((b) =>
                     _buildSubTileWithActions(
                       Icons.menu_book_outlined, b.name,
@@ -438,7 +385,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ),
                 ],
-                Divider(height: 1, indent: 16, color: AppColors.dv(context)),
+                Divider(height: 1, indent: 16, color: context.tokens.line2),
                 _buildSubTile(Icons.add_circle_outline, '新建账本', _createBook),
               ],
             ),
@@ -454,11 +401,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _buildListTile(Icons.folder, '数据管理', '导出、导入、备份文件管理', () {
                   Navigator.push(context, MaterialPageRoute(builder: (_) => const DataManagementScreen()));
                 }),
-                Divider(height: 1, indent: 48, color: AppColors.dv(context)),
+                Divider(height: 1, indent: 48, color: context.tokens.line2),
                 _buildListTile(Icons.article_outlined, '更新说明', '查看各版本的功能更新', () {
                   Navigator.push(context, MaterialPageRoute(builder: (_) => const ChangelogScreen()));
                 }),
-                Divider(height: 1, indent: 48, color: AppColors.dv(context)),
+                Divider(height: 1, indent: 48, color: context.tokens.line2),
                 _buildListTile(Icons.info_outline, '说明', '联网情况、数据收集与安全说明', () {
                   Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutScreen()));
                 }),
@@ -470,13 +417,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Column(
               children: [
                 Text('Chihiro v${SettingsScreen.appVersion}',
-                    style: TextStyle(fontSize: 12, color: AppColors.ts(context))),
+                    style: TextStyle(fontSize: 12, color: context.tokens.ink2)),
                 const SizedBox(height: 4),
                 Text(
                   currentAccount != null
                       ? '本地数据 · ${currentAccount.username}'
                       : '本地数据',
-                  style: TextStyle(fontSize: 11, color: AppColors.ts(context)),
+                  style: TextStyle(fontSize: 11, color: context.tokens.ink2),
                 ),
               ],
             ),
@@ -498,7 +445,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Container(
       decoration: BoxDecoration(
         color: cs.surface,
-        border: Border.all(color: AppColors.bd(context)),
+        border: Border.all(color: context.tokens.line),
         borderRadius: BorderRadius.circular(12),
       ),
       child: child,
@@ -507,40 +454,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _buildThemeTile(ThemeProvider themeProvider) {
     final cs = Theme.of(context).colorScheme;
-    IconData icon;
-    String subtitle;
-    switch (themeProvider.themeMode) {
-      case ThemeMode.dark:
-        icon = Icons.dark_mode;
-        subtitle = '深色模式';
-      case ThemeMode.light:
-        icon = Icons.light_mode;
-        subtitle = '浅色模式';
-      case ThemeMode.system:
-        icon = Icons.settings_suggest;
-        subtitle = '跟随系统';
-    }
-
     return InkWell(
-      onTap: () => _showThemeDialog(themeProvider),
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const AppearanceScreen()),
+      ),
       borderRadius: BorderRadius.circular(12),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
         child: Row(
           children: [
-            Icon(icon, size: 22, color: cs.primary),
+            Icon(Icons.palette_outlined, size: 22, color: cs.primary),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('主题模式', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: cs.onSurface)),
+                  Text('外观', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: cs.onSurface)),
                   const SizedBox(height: 2),
-                  Text(subtitle, style: TextStyle(fontSize: 12, color: AppColors.ts(context))),
+                  Text(
+                    themeProvider.appearanceLabelFor(
+                      MediaQuery.platformBrightnessOf(context),
+                    ),
+                    style: TextStyle(fontSize: 12, color: context.tokens.ink2),
+                  ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: Colors.grey, size: 22),
+            Icon(Icons.chevron_right, color: context.tokens.ink3, size: 22),
           ],
         ),
       ),
@@ -564,11 +505,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 children: [
                   Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: cs.onSurface)),
                   const SizedBox(height: 2),
-                  Text(subtitle, style: TextStyle(fontSize: 12, color: AppColors.ts(context))),
+                  Text(subtitle, style: TextStyle(fontSize: 12, color: context.tokens.ink2)),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: Colors.grey, size: 22),
+            Icon(Icons.chevron_right, color: context.tokens.ink3, size: 22),
           ],
         ),
       ),
@@ -587,7 +528,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Icon(icon, size: 20, color: cs.onSurface),
             const SizedBox(width: 12),
             Expanded(child: Text(title, style: TextStyle(fontSize: 14, color: cs.onSurface))),
-            const Icon(Icons.chevron_right, color: Colors.grey, size: 20),
+            Icon(Icons.chevron_right, color: context.tokens.ink3, size: 20),
           ],
         ),
       ),
@@ -604,7 +545,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
         child: Row(
           children: [
-            Icon(icon, size: 20, color: AppColors.ts(context)),
+            Icon(icon, size: 20, color: context.tokens.ink2),
             const SizedBox(width: 12),
             Expanded(child: Text(title, style: TextStyle(fontSize: 14, color: cs.onSurface))),
             Text(actionLabel, style: TextStyle(fontSize: 12, color: cs.primary)),
@@ -621,7 +562,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: AppColors.ts(context)),
+          Icon(icon, size: 20, color: context.tokens.ink2),
           const SizedBox(width: 12),
           Expanded(
             child: InkWell(
@@ -639,7 +580,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.delete_outline, color: Colors.red, size: 20),
+            icon: Icon(Icons.delete_outline, color: context.tokens.error, size: 20),
             onPressed: onDelete,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 36, minHeight: 36),

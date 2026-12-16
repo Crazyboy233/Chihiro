@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../constants/colors.dart';
+import '../../constants/app_tokens.dart';
 import '../../providers/account_provider.dart';
 import '../../providers/book_provider.dart';
 import '../../providers/category_provider.dart';
@@ -50,10 +50,10 @@ class _AccountScreenState extends State<AccountScreen> {
                       width: 56,
                       height: 56,
                       decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.1),
+                        color: context.tokens.primary.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: const Icon(Icons.person, size: 32, color: AppColors.primary),
+                      child: Icon(Icons.person, size: 32, color: context.tokens.primary),
                     ),
                     const SizedBox(width: 16),
                     Expanded(
@@ -71,7 +71,7 @@ class _AccountScreenState extends State<AccountScreen> {
                           const SizedBox(height: 4),
                           Text(
                             '当前登录 · 创建于 ${_formatDate(currentAccount.createdAt)}',
-                            style: TextStyle(fontSize: 13, color: AppColors.ts(context)),
+                            style: TextStyle(fontSize: 13, color: context.tokens.ink2),
                           ),
                         ],
                       ),
@@ -79,14 +79,14 @@ class _AccountScreenState extends State<AccountScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.1),
+                        color: context.tokens.primary.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Text(
+                      child: Text(
                         '当前',
                         style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.primary,
+                          color: context.tokens.primary,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -122,7 +122,7 @@ class _AccountScreenState extends State<AccountScreen> {
                               Icon(
                                 isCurrent ? Icons.check_circle : Icons.account_circle_outlined,
                                 size: 22,
-                                color: isCurrent ? AppColors.primary : AppColors.ts(context),
+                                color: isCurrent ? context.tokens.primary : context.tokens.ink2,
                               ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -138,7 +138,7 @@ class _AccountScreenState extends State<AccountScreen> {
                               if (!isCurrent)
                                 Text(
                                   '点击切换',
-                                  style: TextStyle(fontSize: 12, color: AppColors.ts(context)),
+                                  style: TextStyle(fontSize: 12, color: context.tokens.ink2),
                                 ),
                             ],
                           ),
@@ -172,7 +172,7 @@ class _AccountScreenState extends State<AccountScreen> {
           Center(
             child: Text(
               '本地账号 · 数据保存在本地 · 不涉及联网',
-              style: TextStyle(fontSize: 12, color: AppColors.ts(context)),
+              style: TextStyle(fontSize: 12, color: context.tokens.ink2),
             ),
           ),
         ],
@@ -250,7 +250,7 @@ class _AccountScreenState extends State<AccountScreen> {
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
-        border: Border.all(color: AppColors.ts(context)),
+        border: Border.all(color: context.tokens.ink2),
         borderRadius: BorderRadius.circular(12),
       ),
       child: child,
@@ -278,11 +278,11 @@ class _AccountScreenState extends State<AccountScreen> {
                 children: [
                   Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
                   const SizedBox(height: 2),
-                  Text(subtitle, style: TextStyle(fontSize: 12, color: AppColors.ts(context))),
+                  Text(subtitle, style: TextStyle(fontSize: 12, color: context.tokens.ink2)),
                 ],
               ),
             ),
-            Icon(Icons.chevron_right, color: AppColors.ts(context), size: 22),
+            Icon(Icons.chevron_right, color: context.tokens.ink2, size: 22),
           ],
         ),
       ),

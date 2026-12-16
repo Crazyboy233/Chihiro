@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:provider/provider.dart';
-import '../../constants/colors.dart';
+import '../../constants/app_tokens.dart';
 import '../../models/category.dart';
 import '../../providers/category_provider.dart';
 import '../../providers/transaction_provider.dart';
@@ -230,14 +230,14 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 decoration: BoxDecoration(
-                  color: _type == 'expense' ? AppColors.expense : Colors.transparent,
+                  color: _type == 'expense' ? context.tokens.expense : Colors.transparent,
                   borderRadius: const BorderRadius.horizontal(left: Radius.circular(12)),
                 ),
                 child: Text(
                   '支出',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: _type == 'expense' ? Colors.white : AppColors.ts(context),
+                    color: _type == 'expense' ? Colors.white : context.tokens.ink2,
                     fontSize: 16,
                     fontWeight: _type == 'expense' ? FontWeight.w600 : FontWeight.normal,
                   ),
@@ -256,14 +256,14 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 decoration: BoxDecoration(
-                  color: _type == 'income' ? AppColors.income : Colors.transparent,
+                  color: _type == 'income' ? context.tokens.income : Colors.transparent,
                   borderRadius: const BorderRadius.horizontal(right: Radius.circular(12)),
                 ),
                 child: Text(
                   '收入',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: _type == 'income' ? Colors.white : AppColors.ts(context),
+                    color: _type == 'income' ? Colors.white : context.tokens.ink2,
                     fontSize: 16,
                     fontWeight: _type == 'income' ? FontWeight.w600 : FontWeight.normal,
                   ),
@@ -311,7 +311,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     decoration: BoxDecoration(
-                      color: provider.dateRangeType == 'week' ? AppColors.primary : Colors.transparent,
+                      color: provider.dateRangeType == 'week' ? context.tokens.primary : Colors.transparent,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
@@ -320,7 +320,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: provider.dateRangeType == 'week' ? Colors.white : AppColors.ts(context),
+                        color: provider.dateRangeType == 'week' ? context.tokens.onPrimary : context.tokens.ink2,
                       ),
                     ),
                   ),
@@ -332,7 +332,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     decoration: BoxDecoration(
-                      color: provider.dateRangeType == 'month' ? AppColors.primary : Colors.transparent,
+                      color: provider.dateRangeType == 'month' ? context.tokens.primary : Colors.transparent,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
@@ -341,7 +341,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: provider.dateRangeType == 'month' ? Colors.white : AppColors.ts(context),
+                        color: provider.dateRangeType == 'month' ? context.tokens.onPrimary : context.tokens.ink2,
                       ),
                     ),
                   ),
@@ -353,7 +353,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     decoration: BoxDecoration(
-                      color: provider.dateRangeType == 'year' ? AppColors.primary : Colors.transparent,
+                      color: provider.dateRangeType == 'year' ? context.tokens.primary : Colors.transparent,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
@@ -362,7 +362,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: provider.dateRangeType == 'year' ? Colors.white : AppColors.ts(context),
+                        color: provider.dateRangeType == 'year' ? context.tokens.onPrimary : context.tokens.ink2,
                       ),
                     ),
                   ),
@@ -376,7 +376,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     decoration: BoxDecoration(
-                      color: provider.dateRangeType == 'custom' ? AppColors.primary : Colors.transparent,
+                      color: provider.dateRangeType == 'custom' ? context.tokens.primary : Colors.transparent,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
@@ -385,7 +385,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: provider.dateRangeType == 'custom' ? Colors.white : AppColors.ts(context),
+                        color: provider.dateRangeType == 'custom' ? context.tokens.onPrimary : context.tokens.ink2,
                       ),
                     ),
                   ),
@@ -448,7 +448,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: Theme.of(context).colorScheme.copyWith(
-              primary: AppColors.primary,
+              primary: context.tokens.primary,
             ),
           ),
           child: child!,
@@ -469,8 +469,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: _type == 'income'
-              ? [AppColors.income, const Color(0xFF0DA268)]
-              : [AppColors.expense, const Color(0xFFEA580C)],
+              ? [context.tokens.income, context.tokens.incomeInk]
+              : [context.tokens.expense, context.tokens.expenseInk],
         ),
         borderRadius: BorderRadius.circular(16),
       ),
@@ -539,11 +539,11 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         child: Center(
           child: Column(
             children: [
-              Icon(Icons.inbox_outlined, size: 48, color: AppColors.ts(context)),
+              Icon(Icons.inbox_outlined, size: 48, color: context.tokens.ink2),
               const SizedBox(height: 12),
               Text(
                 '这个日期范围内没有记录',
-                style: TextStyle(color: AppColors.ts(context).withValues(alpha: 0.8)),
+                style: TextStyle(color: context.tokens.ink2.withValues(alpha: 0.8)),
               ),
             ],
           ),
@@ -566,7 +566,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         }
         final categoryColor = category != null
             ? Color(int.parse('0xFF${category.color.replaceFirst('#', '')}'))
-            : AppColors.primary;
+            : context.tokens.primary;
         final percentageValue = total > 0 ? (entry.value / total * 100) : 0.0;
         final percentageStr = percentageValue.toStringAsFixed(1);
 
@@ -644,7 +644,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                                 Container(
                                   height: 6,
                                   decoration: BoxDecoration(
-                                    color: AppColors.dv(context),
+                                    color: context.tokens.line2,
                                     borderRadius: BorderRadius.circular(3),
                                   ),
                                 ),
@@ -670,7 +670,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                             '$percentageStr%',
                             style: TextStyle(
                               fontSize: 12,
-                              color: AppColors.ts(context),
+                              color: context.tokens.ink2,
                             ),
                           ),
                         ],
@@ -711,7 +711,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                     height: 4,
                     margin: const EdgeInsets.only(top: 12, bottom: 8),
                     decoration: BoxDecoration(
-                      color: AppColors.dv(context),
+                      color: context.tokens.line2,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -729,7 +729,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                           ),
                         ),
                         IconButton(
-                          icon: Icon(Icons.close, color: AppColors.ts(context)),
+                          icon: Icon(Icons.close, color: context.tokens.ink2),
                           onPressed: () => Navigator.pop(context),
                         ),
                       ],
@@ -744,7 +744,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                       child: Center(
                         child: Text(
                           '这个日期范围内没有记录',
-                          style: TextStyle(color: AppColors.ts(context)),
+                          style: TextStyle(color: context.tokens.ink2),
                         ),
                       ),
                     )
@@ -775,8 +775,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     const double dotRadius = 3.0;
     const double popOffset = 8.0;
     const double labelSpacing = 22.0;
-    const double textGap = 5.0;
-    const double edgeMargin = 8.0;
+    double textGap = 5.0;
+    double edgeMargin = 8.0;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -796,7 +796,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
           }
           final categoryColor = category != null
               ? Color(int.parse('0xFF${category.color.replaceFirst('#', '')}'))
-              : AppColors.primary;
+              : context.tokens.primary;
           final sweepAngle = entry.value / total * 360;
           final centerAngle = currentAngle + sweepAngle / 2;
           final angleRad = centerAngle * math.pi / 180;
@@ -1003,10 +1003,10 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                 fontSize: titleFontSize,
                 fontWeight: FontWeight.w600,
                 color: Colors.white,
-                shadows: const [
+                shadows: [
                   Shadow(
                     blurRadius: 2,
-                    color: Color(0x66000000),
+                    color: context.tokens.ink.withValues(alpha: 0.4),
                     offset: Offset(0, 1),
                   ),
                 ],
@@ -1066,7 +1066,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                     _type == 'income' ? '总收入' : '总支出',
                     style: TextStyle(
                       fontSize: 12,
-                      color: AppColors.ts(context).withValues(alpha: 0.8),
+                      color: context.tokens.ink2.withValues(alpha: 0.8),
                     ),
                   ),
                   const SizedBox(height: 4),

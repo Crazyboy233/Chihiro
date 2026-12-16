@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import '../../constants/colors.dart';
+import '../../constants/app_tokens.dart';
 import '../../utils/data_backup.dart';
 import '../../providers/account_provider.dart';
 import '../../providers/book_provider.dart';
@@ -226,7 +226,7 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
                 subtitle: Text('${(stat.size / 1024).toStringAsFixed(1)} KB'),
                 onTap: () => Navigator.pop(ctx, file.path),
                 trailing: IconButton(
-                  icon: const Icon(Icons.delete, color: Colors.grey, size: 20),
+                  icon: Icon(Icons.delete, color: context.tokens.ink3, size: 20),
                   onPressed: () async {
                     await DataBackup.deleteBackupFile(file.path);
                     if (mounted) Navigator.pop(ctx, null);
@@ -265,8 +265,8 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('提示：导入为「追加合并」模式，不会删除当前任何数据。',
-                style: TextStyle(color: Colors.green, fontSize: 13)),
+            Text('提示：导入为「追加合并」模式，不会删除当前任何数据。',
+                style: TextStyle(color: context.tokens.income, fontSize: 13)),
             const SizedBox(height: 12),
             TextField(
               controller: controller,
@@ -330,11 +330,11 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
               const SizedBox(height: 16),
               _buildSectionTitle('📁 备份文件位置'), const SizedBox(height: 8),
               _buildCard(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('文件保存在公共 Download 目录下，在文件管理器中直接可见：', style: TextStyle(fontSize: 13, color: AppColors.ts(context))),
+                Text('文件保存在公共 Download 目录下，在文件管理器中直接可见：', style: TextStyle(fontSize: 13, color: context.tokens.ink2)),
                 const SizedBox(height: 10),
                 Container(
                   width: double.infinity, padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: AppColors.ts(context).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8), border: Border.all(color: AppColors.ts(context))),
+                  decoration: BoxDecoration(color: context.tokens.ink2.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8), border: Border.all(color: context.tokens.ink2)),
                   child: Row(children: [
                     Expanded(child: Text(_backupPath ?? '/storage/emulated/0/Download/ChihiroBackup', style: const TextStyle(fontSize: 13, fontFamily: 'monospace'))),
                     IconButton(icon: Icon(Icons.copy, color: Theme.of(context).colorScheme.onSurface, size: 20), onPressed: () async {
@@ -347,7 +347,7 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
                 const SizedBox(height: 10),
                 Container(
                   padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(color: Colors.red[50], borderRadius: BorderRadius.circular(8)),
+                  decoration: BoxDecoration(color: context.tokens.error.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(8)),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -364,7 +364,7 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
                 const SizedBox(height: 8),
                 Container(
                   padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(color: Colors.amber[50], borderRadius: BorderRadius.circular(8)),
+                  decoration: BoxDecoration(color: context.tokens.warning.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
                   child: Text('💡 换机提示：在旧手机上导出备份 → 通过微信/QQ/蓝牙等把文件发送到新手机 → 新手机安装 Chihiro → 在新手机上点「从手机选择文件导入」即可。',
                       style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurface, height: 1.5)),
                 ),
@@ -375,23 +375,23 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
   }
 
   Widget _buildSectionTitle(String t) => Text(t, style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onSurface));
-  Widget _buildCard({required Widget child}) => Container(decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, border: Border.all(color: AppColors.ts(context)), borderRadius: BorderRadius.circular(12)), child: child);
+  Widget _buildCard({required Widget child}) => Container(decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, border: Border.all(color: context.tokens.ink2), borderRadius: BorderRadius.circular(12)), child: child);
 
   Widget _buildListTile(IconData icon, String title, String subtitle, VoidCallback onTap, {bool highlight = false}) {
     return InkWell(
       onTap: onTap, borderRadius: BorderRadius.circular(12),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-        decoration: highlight ? BoxDecoration(color: Colors.green[50], borderRadius: BorderRadius.circular(12)) : null,
+        decoration: highlight ? BoxDecoration(color: context.tokens.incomeSoft, borderRadius: BorderRadius.circular(12)) : null,
         child: Row(children: [
-          Icon(icon, size: 22, color: highlight ? Colors.green[700] : Theme.of(context).colorScheme.onSurface),
+          Icon(icon, size: 22, color: highlight ? context.tokens.incomeInk : Theme.of(context).colorScheme.onSurface),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: highlight ? Colors.green[700] : Theme.of(context).colorScheme.onSurface)),
+            Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: highlight ? context.tokens.incomeInk : Theme.of(context).colorScheme.onSurface)),
             const SizedBox(height: 2),
-            Text(subtitle, style: TextStyle(fontSize: 12, color: AppColors.ts(context))),
+            Text(subtitle, style: TextStyle(fontSize: 12, color: context.tokens.ink2)),
           ])),
-          Icon(Icons.chevron_right, color: AppColors.ts(context), size: 22),
+          Icon(Icons.chevron_right, color: context.tokens.ink2, size: 22),
         ]),
       ),
     );

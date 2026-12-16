@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import '../../constants/colors.dart';
+import '../../constants/app_tokens.dart';
 import '../../models/category.dart';
 import '../../models/transaction.dart';
 import '../../providers/category_provider.dart';
@@ -136,14 +136,14 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                       hintStyle: TextStyle(
                         fontSize: 40,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.tt(context),
+                        color: context.tokens.ink3,
                       ),
                       border: InputBorder.none,
                       prefixText: '¥',
                       prefixStyle: TextStyle(
                         fontSize: 40,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.ts(context),
+                        color: context.tokens.ink2,
                       ),
                     ),
                   ),
@@ -165,7 +165,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                           padding: const EdgeInsets.only(left: 4, top: 2, bottom: 8),
                           child: Text(
                             '💡 长按分类可拖拽调整顺序',
-                            style: TextStyle(fontSize: 11, color: AppColors.tt(context)),
+                            style: TextStyle(fontSize: 11, color: context.tokens.ink3),
                           ),
                         ),
                         // --- 分类区：独立滚动 ---
@@ -259,7 +259,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       decoration: BoxDecoration(
         color: isSelected
             ? tileColor.withValues(alpha: 0.12)
-            : AppColors.background,
+            : context.tokens.bg,
         borderRadius: BorderRadius.circular(10),
         border: isSelected
             ? Border.all(color: tileColor, width: 2)
@@ -277,7 +277,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
             category.name,
             style: TextStyle(
               fontSize: 10,
-              color: AppColors.ts(context),
+              color: context.tokens.ink2,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -327,7 +327,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                     ? tileColor.withValues(alpha: 0.25)
                     : (isSelected
                         ? tileColor.withValues(alpha: 0.12)
-                        : AppColors.bg(context)),
+                        : context.tokens.bg),
                 borderRadius: BorderRadius.circular(10),
                 border: isSelected
                     ? Border.all(color: tileColor, width: 2)
@@ -356,7 +356,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                     category.name,
                     style: TextStyle(
                       fontSize: 10,
-                      color: AppColors.ts(context),
+                      color: context.tokens.ink2,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -388,8 +388,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
         decoration: BoxDecoration(
           color: isSelected
-              ? (_type == 'income' ? AppColors.income : AppColors.expense).withValues(alpha: 0.1)
-              : AppColors.background,
+              ? (_type == 'income' ? context.tokens.income : context.tokens.expense).withValues(alpha: 0.1)
+              : context.tokens.bg,
           borderRadius: BorderRadius.circular(20),
         ),
         child: Text(
@@ -398,8 +398,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
             fontSize: 16,
             fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
             color: isSelected
-                ? (_type == 'income' ? AppColors.income : AppColors.expense)
-                : AppColors.ts(context),
+                ? (_type == 'income' ? context.tokens.income : context.tokens.expense)
+                : context.tokens.ink2,
           ),
         ),
       ),
@@ -415,7 +415,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   }) {
     return Row(
       children: [
-        Icon(icon, size: 20, color: AppColors.tt(context)),
+        Icon(icon, size: 20, color: context.tokens.ink3),
         const SizedBox(width: 12),
         Expanded(
           child: TextField(
@@ -425,7 +425,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
             decoration: InputDecoration(
               hintText: hint,
               hintStyle: TextStyle(
-                color: AppColors.tt(context),
+                color: context.tokens.ink3,
               ),
               border: InputBorder.none,
             ),

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../constants/colors.dart';
+import '../../constants/app_tokens.dart';
 import '../../models/transaction.dart';
 import '../../providers/category_provider.dart';
 import '../../services/database_service.dart';
@@ -164,8 +164,8 @@ class _SearchScreenState extends State<SearchScreen> {
       margin: const EdgeInsets.only(right: 8),
       decoration: BoxDecoration(
         color: Theme.of(context).brightness == Brightness.dark
-            ? AppColors.darkDivider
-            : AppColors.divider,
+            ? context.tokens.line2
+            : context.tokens.line2,
         borderRadius: BorderRadius.circular(20),
       ),
       child: TextField(
@@ -182,18 +182,18 @@ class _SearchScreenState extends State<SearchScreen> {
         },
         style: TextStyle(
           fontSize: 15,
-          color: AppColors.tp(context),
+          color: context.tokens.ink,
         ),
         decoration: InputDecoration(
           hintText: '搜索分类、分类备注、备注',
           hintStyle: TextStyle(
             fontSize: 14,
-            color: AppColors.tt(context),
+            color: context.tokens.ink3,
           ),
           prefixIcon: Icon(
             Icons.search,
             size: 20,
-            color: AppColors.tt(context),
+            color: context.tokens.ink3,
           ),
           border: InputBorder.none,
           contentPadding: const EdgeInsets.only(top: 8),
@@ -210,14 +210,14 @@ class _SearchScreenState extends State<SearchScreen> {
           Icon(
             Icons.search,
             size: 64,
-            color: AppColors.tt(context),
+            color: context.tokens.ink3,
           ),
           const SizedBox(height: 16),
           Text(
             '输入关键字搜索记账记录',
             style: TextStyle(
               fontSize: 15,
-              color: AppColors.ts(context),
+              color: context.tokens.ink2,
             ),
           ),
           const SizedBox(height: 8),
@@ -225,7 +225,7 @@ class _SearchScreenState extends State<SearchScreen> {
             '支持搜索分类名称、分类备注、备注',
             style: TextStyle(
               fontSize: 13,
-              color: AppColors.tt(context),
+              color: context.tokens.ink3,
             ),
           ),
         ],
@@ -241,14 +241,14 @@ class _SearchScreenState extends State<SearchScreen> {
           Icon(
             Icons.search_off,
             size: 64,
-            color: AppColors.tt(context),
+            color: context.tokens.ink3,
           ),
           const SizedBox(height: 16),
           Text(
             '未找到相关记录',
             style: TextStyle(
               fontSize: 15,
-              color: AppColors.ts(context),
+              color: context.tokens.ink2,
             ),
           ),
           const SizedBox(height: 8),
@@ -256,7 +256,7 @@ class _SearchScreenState extends State<SearchScreen> {
             '试试其他关键字',
             style: TextStyle(
               fontSize: 13,
-              color: AppColors.tt(context),
+              color: context.tokens.ink3,
             ),
           ),
         ],
@@ -279,32 +279,32 @@ class _SearchScreenState extends State<SearchScreen> {
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w500,
-              color: AppColors.ts(context),
+              color: context.tokens.ink2,
             ),
           ),
           const Spacer(),
           if (income > 0) ...[
-            const Icon(Icons.arrow_downward, color: AppColors.income, size: 14),
+            Icon(Icons.arrow_downward, color: context.tokens.income, size: 14),
             const SizedBox(width: 4),
             Text(
               '¥${NumberUtils.formatCurrency(income)}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: AppColors.income,
+                color: context.tokens.income,
               ),
             ),
             const SizedBox(width: 12),
           ],
           if (expense > 0) ...[
-            const Icon(Icons.arrow_upward, color: AppColors.expense, size: 14),
+            Icon(Icons.arrow_upward, color: context.tokens.expense, size: 14),
             const SizedBox(width: 4),
             Text(
               '¥${NumberUtils.formatCurrency(expense)}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: AppColors.expense,
+                color: context.tokens.expense,
               ),
             ),
           ],
@@ -329,7 +329,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 qx.DateUtils.formatDayWithWeekday(date),
                 style: TextStyle(
                   fontSize: 14,
-                  color: AppColors.ts(context),
+                  color: context.tokens.ink2,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -339,7 +339,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   '支出 ¥${NumberUtils.formatCurrency(dailyExpense)}',
                   style: TextStyle(
                     fontSize: 13,
-                    color: AppColors.ts(context).withValues(alpha: 0.8),
+                    color: context.tokens.ink2.withValues(alpha: 0.8),
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -385,7 +385,7 @@ class _SearchScreenState extends State<SearchScreen> {
               decoration: BoxDecoration(
                 color: category != null
                     ? Color(int.parse('0xFF${category.color.replaceFirst('#', '')}')).withValues(alpha: 0.1)
-                    : AppColors.dv(context),
+                    : context.tokens.line2,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Center(
@@ -418,7 +418,7 @@ class _SearchScreenState extends State<SearchScreen> {
                             .join(' · '),
                         style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.ts(context),
+                          color: context.tokens.ink2,
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -432,7 +432,7 @@ class _SearchScreenState extends State<SearchScreen> {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                color: isIncome ? AppColors.income : AppColors.expense,
+                color: isIncome ? context.tokens.income : context.tokens.expense,
               ),
             ),
           ],

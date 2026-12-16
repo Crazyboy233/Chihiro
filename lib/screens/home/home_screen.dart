@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../constants/colors.dart';
+import '../../constants/app_tokens.dart';
 import '../../providers/category_provider.dart';
 import '../../providers/transaction_provider.dart';
 import '../../utils/date_utils.dart' as qx;
@@ -83,14 +83,14 @@ class _HomeScreenState extends State<HomeScreen> {
                         Icon(
                           Icons.receipt_long_outlined,
                           size: 64,
-                          color: AppColors.tt(context),
+                          color: context.tokens.ink3,
                         ),
                         SizedBox(height: 16),
                         Text(
                           '暂无记录',
                           style: TextStyle(
                             fontSize: 16,
-                            color: AppColors.ts(context),
+                            color: context.tokens.ink2,
                           ),
                         ),
                       ],
@@ -153,7 +153,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 qx.DateUtils.formatDayWithWeekday(date),
                 style: TextStyle(
                   fontSize: 14,
-                  color: AppColors.ts(context),
+                  color: context.tokens.ink2,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -163,7 +163,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   '支出 ¥${NumberUtils.formatCurrency(dailyExpense)}',
                   style: TextStyle(
                     fontSize: 13,
-                    color: AppColors.ts(context).withValues(alpha: 0.8),
+                    color: context.tokens.ink2.withValues(alpha: 0.8),
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -184,8 +184,10 @@ class _HomeScreenState extends State<HomeScreen> {
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.primary, AppColors.primaryDark],
+        gradient: LinearGradient(
+          colors: context.tokens.heroColors.length >= 2
+              ? context.tokens.heroColors
+              : [context.tokens.primary, context.tokens.deep],
         ),
         borderRadius: BorderRadius.circular(14),
       ),
@@ -195,15 +197,15 @@ class _HomeScreenState extends State<HomeScreen> {
           Text(
             '结余',
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.8),
+              color: context.tokens.onHero.withValues(alpha: 0.8),
               fontSize: 12,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             '¥${NumberUtils.formatCurrency(summary['balance'] ?? 0)}',
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: context.tokens.onHero,
               fontSize: 28,
               fontWeight: FontWeight.bold,
             ),
@@ -217,19 +219,19 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     Row(
                       children: [
-                        const Icon(Icons.arrow_downward, color: AppColors.income, size: 14),
+                        Icon(Icons.arrow_downward, color: context.tokens.income, size: 14),
                         const SizedBox(width: 4),
                         Text(
                           '收入',
-                          style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 11),
+                          style: TextStyle(color: context.tokens.onHero.withValues(alpha: 0.8), fontSize: 11),
                         ),
                       ],
                     ),
                     const SizedBox(height: 3),
                     Text(
                       '¥${NumberUtils.formatCurrency(summary['income'] ?? 0)}',
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: context.tokens.onHero,
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
@@ -244,19 +246,19 @@ class _HomeScreenState extends State<HomeScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        const Icon(Icons.arrow_upward, color: AppColors.expense, size: 14),
+                        Icon(Icons.arrow_upward, color: context.tokens.expense, size: 14),
                         const SizedBox(width: 4),
                         Text(
                           '支出',
-                          style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 11),
+                          style: TextStyle(color: context.tokens.onHero.withValues(alpha: 0.8), fontSize: 11),
                         ),
                       ],
                     ),
                     const SizedBox(height: 3),
                     Text(
                       '¥${NumberUtils.formatCurrency(summary['expense'] ?? 0)}',
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: context.tokens.onHero,
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
@@ -303,7 +305,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     decoration: BoxDecoration(
-                      color: provider.dateRangeType == 'week' ? AppColors.primary : Colors.transparent,
+                      color: provider.dateRangeType == 'week' ? context.tokens.primary : Colors.transparent,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
@@ -312,7 +314,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: provider.dateRangeType == 'week' ? Colors.white : AppColors.ts(context),
+                        color: provider.dateRangeType == 'week' ? context.tokens.onPrimary : context.tokens.ink2,
                       ),
                     ),
                   ),
@@ -324,7 +326,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     decoration: BoxDecoration(
-                      color: provider.dateRangeType == 'month' ? AppColors.primary : Colors.transparent,
+                      color: provider.dateRangeType == 'month' ? context.tokens.primary : Colors.transparent,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
@@ -333,7 +335,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: provider.dateRangeType == 'month' ? Colors.white : AppColors.ts(context),
+                        color: provider.dateRangeType == 'month' ? context.tokens.onPrimary : context.tokens.ink2,
                       ),
                     ),
                   ),
@@ -345,7 +347,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     decoration: BoxDecoration(
-                      color: provider.dateRangeType == 'year' ? AppColors.primary : Colors.transparent,
+                      color: provider.dateRangeType == 'year' ? context.tokens.primary : Colors.transparent,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
@@ -354,7 +356,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: provider.dateRangeType == 'year' ? Colors.white : AppColors.ts(context),
+                        color: provider.dateRangeType == 'year' ? context.tokens.onPrimary : context.tokens.ink2,
                       ),
                     ),
                   ),
@@ -638,21 +640,21 @@ class _SlidableTransactionItemState extends State<_SlidableTransactionItem> with
                       },
                       child: Container(
                         decoration: BoxDecoration(
-                          color: Colors.blue,
+                          color: context.tokens.primary,
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Align(
+                        child: Align(
                           alignment: Alignment.centerLeft,
                           child: Padding(
                             padding: EdgeInsets.only(left: 20),
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.edit, color: Colors.white, size: 28),
+                                Icon(Icons.edit, color: context.tokens.onPrimary, size: 28),
                                 SizedBox(height: 4),
                                 Text(
                                   '编辑',
-                                  style: TextStyle(color: Colors.white, fontSize: 12),
+                                  style: TextStyle(color: context.tokens.onPrimary, fontSize: 12),
                                 ),
                               ],
                             ),
@@ -670,10 +672,10 @@ class _SlidableTransactionItemState extends State<_SlidableTransactionItem> with
                       },
                       child: Container(
                         decoration: BoxDecoration(
-                          color: Colors.red,
+                          color: context.tokens.error,
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Align(
+                        child: Align(
                           alignment: Alignment.centerRight,
                           child: Padding(
                             padding: EdgeInsets.only(right: 20),
@@ -684,7 +686,7 @@ class _SlidableTransactionItemState extends State<_SlidableTransactionItem> with
                                 SizedBox(height: 4),
                                 Text(
                                   '删除',
-                                  style: TextStyle(color: Colors.white, fontSize: 12),
+                                  style: TextStyle(color: context.tokens.onHero, fontSize: 12),
                                 ),
                               ],
                             ),
@@ -712,7 +714,7 @@ class _SlidableTransactionItemState extends State<_SlidableTransactionItem> with
                       decoration: BoxDecoration(
                         color: widget.category != null
                             ? Color(int.parse('0xFF${widget.category.color.replaceFirst('#', '')}')).withValues(alpha: 0.1)
-                            : AppColors.dv(context),
+                            : context.tokens.line2,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Center(
@@ -744,7 +746,7 @@ class _SlidableTransactionItemState extends State<_SlidableTransactionItem> with
                                     .join(' · '),
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: AppColors.ts(context),
+                                  color: context.tokens.ink2,
                                 ),
                               ),
                             ),
@@ -756,7 +758,7 @@ class _SlidableTransactionItemState extends State<_SlidableTransactionItem> with
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
-                        color: isIncome ? AppColors.income : AppColors.expense,
+                        color: isIncome ? context.tokens.income : context.tokens.expense,
                       ),
                     ),
                   ],

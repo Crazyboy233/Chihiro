@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:table_calendar/table_calendar.dart';
-import '../../constants/colors.dart';
+import '../../constants/app_tokens.dart';
 import '../../models/habit_goal.dart';
 import '../../providers/habit_provider.dart';
 import '../../utils/holiday_service.dart';
@@ -46,7 +46,7 @@ class _HabitScreenState extends State<HabitScreen> {
           );
           await provider.loadGoals(viewedMonth: _habitFocusedDay);
         },
-        backgroundColor: const Color(0xFF4CAF50),
+        backgroundColor: context.tokens.primary,
         child: const Icon(Icons.add_task, size: 28),
       ),
     );
@@ -93,7 +93,7 @@ class _HabitScreenState extends State<HabitScreen> {
           child: _buildHabitCalendar(habitProvider),
         ),
         // 分隔线
-        Container(height: 8, color: AppColors.bg(context)),
+        Container(height: 8, color: context.tokens.bg),
         // 打卡目标列表
         Expanded(
           child: _buildHabitList(habitProvider),
@@ -168,15 +168,15 @@ class _HabitScreenState extends State<HabitScreen> {
           availableCalendarFormats: const {CalendarFormat.month: 'Month'},
           headerVisible: false,
           startingDayOfWeek: StartingDayOfWeek.monday,
-          daysOfWeekStyle: const DaysOfWeekStyle(
+          daysOfWeekStyle: DaysOfWeekStyle(
             weekdayStyle: TextStyle(
               fontSize: 12,
-              color: Colors.black54,
+              color: context.tokens.ink2,
               fontWeight: FontWeight.w500,
             ),
             weekendStyle: TextStyle(
               fontSize: 12,
-              color: Colors.orange,
+              color: context.tokens.expense,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -185,7 +185,7 @@ class _HabitScreenState extends State<HabitScreen> {
             cellMargin: const EdgeInsets.all(0),
             cellPadding: const EdgeInsets.all(0),
             outsideDaysVisible: true,
-            defaultDecoration: BoxDecoration(color: AppColors.ts(context)),
+            defaultDecoration: BoxDecoration(color: context.tokens.ink2),
           ),
           daysOfWeekHeight: 24,
           rowHeight: 60,
@@ -216,7 +216,7 @@ class _HabitScreenState extends State<HabitScreen> {
                   label,
                   style: TextStyle(
                     fontSize: 12,
-                    color: isWeekend ? Colors.orange[700] : Colors.black54,
+                    color: isWeekend ? context.tokens.expenseInk : context.tokens.ink2,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -257,7 +257,7 @@ class _HabitScreenState extends State<HabitScreen> {
     Color backgroundColor;
     final goalColor = goalsToday.isNotEmpty
         ? Color(int.parse('0xFF${goalsToday.first.color.replaceFirst('#', '')}'))
-        : const Color(0xFF10B981);
+        : context.tokens.income;
     if (hasCompletedHabits) {
       if (completionRate == 1.0) {
         backgroundColor = goalColor;
@@ -280,15 +280,15 @@ class _HabitScreenState extends State<HabitScreen> {
     // 日期数字颜色
     Color dayColor;
     if (isSelected) {
-      dayColor = Colors.white;
+      dayColor = context.tokens.onPrimary;
     } else if (isOutside) {
-      dayColor = AppColors.ts(context);
+      dayColor = context.tokens.ink2;
     } else if (hasCompletedHabits) {
       dayColor = Colors.white;
     } else if (isHoliday) {
-      dayColor = Colors.green[700]!;
+      dayColor = context.tokens.incomeInk;
     } else if (isWeekend) {
-      dayColor = Colors.orange[700]!;
+      dayColor = context.tokens.expenseInk;
     } else {
       dayColor = Theme.of(context).colorScheme.onSurface;
     }
@@ -304,14 +304,14 @@ class _HabitScreenState extends State<HabitScreen> {
         tag = Container(
           padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 0.5),
           decoration: BoxDecoration(
-            color: Colors.green[50],
+            color: context.tokens.incomeSoft,
             borderRadius: BorderRadius.circular(3),
           ),
           child: Text(
             '休',
             style: TextStyle(
               fontSize: 8,
-              color: Colors.green[700],
+              color: context.tokens.incomeInk,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -320,14 +320,14 @@ class _HabitScreenState extends State<HabitScreen> {
         tag = Container(
           padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 0.5),
           decoration: BoxDecoration(
-            color: Colors.orange[50],
+            color: context.tokens.expenseSoft,
             borderRadius: BorderRadius.circular(3),
           ),
           child: Text(
             '班',
             style: TextStyle(
               fontSize: 8,
-              color: Colors.orange[700],
+              color: context.tokens.expenseInk,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -339,9 +339,9 @@ class _HabitScreenState extends State<HabitScreen> {
       margin: const EdgeInsets.all(2),
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       decoration: BoxDecoration(
-        color: isSelected ? AppColors.primary : backgroundColor,
+        color: isSelected ? context.tokens.primary : backgroundColor,
         borderRadius: BorderRadius.circular(6),
-        border: isToday ? Border.all(color: AppColors.primary, width: 2) : null,
+        border: isToday ? Border.all(color: context.tokens.primary, width: 2) : null,
       ),
       child: Stack(
         children: [
@@ -355,10 +355,10 @@ class _HabitScreenState extends State<HabitScreen> {
                 style: TextStyle(
                   fontSize: 8,
                   color: isSelected
-                      ? Colors.white70
+                      ? context.tokens.onPrimary.withValues(alpha: 0.75)
                       : hasCompletedHabits
                           ? Colors.white70
-                          : AppColors.ts(context),
+                          : context.tokens.ink2,
                 ),
               ),
             ),
@@ -394,12 +394,12 @@ class _HabitScreenState extends State<HabitScreen> {
                   style: TextStyle(
                     fontSize: 8,
                     color: isSelected
-                        ? Colors.white70
+                        ? context.tokens.onPrimary.withValues(alpha: 0.75)
                         : hasCompletedHabits
                             ? Colors.white70
                             : isHoliday
-                                ? Colors.green[700]
-                                : AppColors.ts(context),
+                                ? context.tokens.incomeInk
+                                : context.tokens.ink2,
                   ),
                 ),
               ),
@@ -430,14 +430,14 @@ class _HabitScreenState extends State<HabitScreen> {
             Icon(
               Icons.fitness_center_outlined,
               size: 64,
-              color: AppColors.ts(context),
+              color: context.tokens.ink2,
             ),
             const SizedBox(height: 16),
             Text(
               hasAnyGoal ? '今天没有打卡目标' : '还没有打卡目标',
               style: TextStyle(
                 fontSize: 16,
-                color: AppColors.ts(context),
+                color: context.tokens.ink2,
               ),
             ),
             const SizedBox(height: 8),
@@ -445,7 +445,7 @@ class _HabitScreenState extends State<HabitScreen> {
               hasAnyGoal ? '选一个其他日期看看' : '点击右下角的 + 添加目标',
               style: TextStyle(
                 fontSize: 14,
-                color: AppColors.ts(context),
+                color: context.tokens.ink2,
               ),
             ),
           ],
@@ -516,7 +516,7 @@ class _HabitScreenState extends State<HabitScreen> {
           color: isCompleted ? completedBg : Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isCompleted ? completedBorder : AppColors.ts(context),
+            color: isCompleted ? completedBorder : context.tokens.ink2,
             width: 2,
           ),
         ),
@@ -555,7 +555,7 @@ class _HabitScreenState extends State<HabitScreen> {
                     _getFrequencyLabel(goal),
                     style: TextStyle(
                       fontSize: 13,
-                      color: isCompleted ? completedText.withValues(alpha: 0.75) : AppColors.ts(context),
+                      color: isCompleted ? completedText.withValues(alpha: 0.75) : context.tokens.ink2,
                     ),
                   ),
                   if (goal.description != null && goal.description!.isNotEmpty)
@@ -565,7 +565,7 @@ class _HabitScreenState extends State<HabitScreen> {
                         goal.description!,
                         style: TextStyle(
                           fontSize: 13,
-                          color: isCompleted ? completedText.withValues(alpha: 0.75) : AppColors.ts(context),
+                          color: isCompleted ? completedText.withValues(alpha: 0.75) : context.tokens.ink2,
                         ),
                       ),
                     ),
@@ -585,13 +585,13 @@ class _HabitScreenState extends State<HabitScreen> {
                   color: isCompleted ? color : Theme.of(context).colorScheme.surface,
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: isCompleted ? color : AppColors.ts(context),
+                    color: isCompleted ? color : context.tokens.ink2,
                     width: 2,
                   ),
                 ),
                 child: isCompleted
                     ? const Icon(Icons.check, color: Colors.white, size: 22)
-                    : Icon(Icons.circle_outlined, color: AppColors.ts(context), size: 22),
+                    : Icon(Icons.circle_outlined, color: context.tokens.ink2, size: 22),
               ),
             ),
           ],
@@ -698,13 +698,13 @@ class _GoalDetailDialogState extends State<_GoalDetailDialog> {
                       const SizedBox(height: 2),
                       Text(
                         _getFrequencyLabelForDialog(widget.goal),
-                        style: TextStyle(fontSize: 13, color: AppColors.ts(context)),
+                        style: TextStyle(fontSize: 13, color: context.tokens.ink2),
                       ),
                     ],
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.edit, size: 22, color: Color(0xFF6366F1)),
+                  icon: Icon(Icons.edit, size: 22, color: context.tokens.primary),
                   onPressed: () async {
                     // 记录弹窗当前聚焦的月份，关闭弹窗后打开编辑界面
                     final focusedMonth = _focusedDay;
@@ -786,7 +786,7 @@ class _GoalDetailDialogState extends State<_GoalDetailDialog> {
                       weekDays[index],
                       style: TextStyle(
                         fontSize: 12,
-                        color: isWeekend ? Colors.orange[700] : Colors.black54,
+                        color: isWeekend ? context.tokens.expenseInk : context.tokens.ink2,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -806,10 +806,10 @@ class _GoalDetailDialogState extends State<_GoalDetailDialog> {
               children: [
                 _buildLegend(color, '已打卡', true),
                 const SizedBox(width: 16),
-                _buildLegend(AppColors.ts(context), '未打卡', false),
+                _buildLegend(context.tokens.ink2, '未打卡', false),
                 const SizedBox(width: 16),
                 _buildLegend(color.withValues(alpha: 0.15), '该日无需打卡', false,
-                    borderColor: AppColors.ts(context)),
+                    borderColor: context.tokens.ink2),
               ],
             ),
             const SizedBox(height: 8),
@@ -886,18 +886,18 @@ class _GoalDetailDialogState extends State<_GoalDetailDialog> {
 
               if (isOutside) {
                 bgColor = Colors.transparent;
-                textColor = AppColors.ts(context);
+                textColor = context.tokens.ink2;
               } else if (!shouldShow) {
                 // 该目标在这一天无需打卡（比如周末、工作日频率等）
                 bgColor = color.withValues(alpha: 0.08);
-                textColor = AppColors.ts(context);
+                textColor = context.tokens.ink2;
               } else if (isCompleted) {
                 bgColor = color;
                 textColor = Colors.white;
               } else {
                 bgColor = Theme.of(context).colorScheme.surface;
                 textColor = Theme.of(context).colorScheme.onSurface;
-                borderColor = AppColors.ts(context);
+                borderColor = context.tokens.ink2;
               }
 
               return Expanded(
@@ -951,7 +951,7 @@ class _GoalDetailDialogState extends State<_GoalDetailDialog> {
               : null,
         ),
         const SizedBox(width: 6),
-        Text(label, style: TextStyle(fontSize: 12, color: AppColors.ts(context))),
+        Text(label, style: TextStyle(fontSize: 12, color: context.tokens.ink2)),
       ],
     );
   }
@@ -986,7 +986,7 @@ class _GoalDetailDialogState extends State<_GoalDetailDialog> {
         children: [
           _buildStatItem('需打卡', '$shouldDays 天'),
           _buildStatItem('已完成', '$completedDays 天',
-              color: completedDays > 0 ? Colors.green[700] : null),
+              color: completedDays > 0 ? context.tokens.incomeInk : null),
           _buildStatItem('完成率', '$rate%', color: color),
         ],
       ),
@@ -1007,7 +1007,7 @@ class _GoalDetailDialogState extends State<_GoalDetailDialog> {
         const SizedBox(height: 2),
         Text(
           label,
-          style: TextStyle(fontSize: 12, color: AppColors.ts(context)),
+          style: TextStyle(fontSize: 12, color: context.tokens.ink2),
         ),
       ],
     );

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../constants/colors.dart';
+import '../../constants/app_tokens.dart';
 import '../../providers/book_provider.dart';
 import '../../providers/account_provider.dart';
 import '../../providers/category_provider.dart';
@@ -51,10 +51,10 @@ class _BookScreenState extends State<BookScreen> {
                           width: 48,
                           height: 48,
                           decoration: BoxDecoration(
-                            color: AppColors.primary.withValues(alpha: 0.1),
+                            color: context.tokens.primary.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(Icons.menu_book, size: 28, color: AppColors.primary),
+                          child: Icon(Icons.menu_book, size: 28, color: context.tokens.primary),
                         ),
                         const SizedBox(width: 16),
                         Expanded(
@@ -72,7 +72,7 @@ class _BookScreenState extends State<BookScreen> {
                               const SizedBox(height: 4),
                               Text(
                                 '当前使用中',
-                                style: TextStyle(fontSize: 13, color: AppColors.ts(context)),
+                                style: TextStyle(fontSize: 13, color: context.tokens.ink2),
                               ),
                             ],
                           ),
@@ -80,14 +80,14 @@ class _BookScreenState extends State<BookScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
-                            color: AppColors.primary.withValues(alpha: 0.1),
+                            color: context.tokens.primary.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Text(
+                          child: Text(
                             '当前',
                             style: TextStyle(
                               fontSize: 12,
-                              color: AppColors.primary,
+                              color: context.tokens.primary,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -137,7 +137,7 @@ class _BookScreenState extends State<BookScreen> {
                               Icon(
                                 isCurrent ? Icons.check_circle : Icons.menu_book_outlined,
                                 size: 22,
-                                color: isCurrent ? AppColors.primary : AppColors.ts(context),
+                                color: isCurrent ? context.tokens.primary : context.tokens.ink2,
                               ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -152,7 +152,7 @@ class _BookScreenState extends State<BookScreen> {
                               ),
                               if (books.length > 1)
                                 IconButton(
-                                  icon: const Icon(Icons.delete_outline, color: Colors.red, size: 20),
+                                  icon: Icon(Icons.delete_outline, color: context.tokens.error, size: 20),
                                   tooltip: '删除账本',
                                   onPressed: () => _deleteBook(e.value),
                                 ),
@@ -185,7 +185,7 @@ class _BookScreenState extends State<BookScreen> {
             child: Text(
               '每个账本拥有独立的数据（记账、日程、打卡）\n可在账本间切换，数据互不影响',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: AppColors.ts(context), height: 1.6),
+              style: TextStyle(fontSize: 12, color: context.tokens.ink2, height: 1.6),
             ),
           ),
         ],
@@ -265,7 +265,7 @@ class _BookScreenState extends State<BookScreen> {
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('删除', style: TextStyle(color: Colors.red)),
+            child: Text('删除', style: TextStyle(color: context.tokens.error)),
           ),
         ],
       ),
@@ -344,7 +344,7 @@ class _BookScreenState extends State<BookScreen> {
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
-        border: Border.all(color: AppColors.ts(context)),
+        border: Border.all(color: context.tokens.ink2),
         borderRadius: BorderRadius.circular(12),
       ),
       child: child,
@@ -372,11 +372,11 @@ class _BookScreenState extends State<BookScreen> {
                 children: [
                   Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
                   const SizedBox(height: 2),
-                  Text(subtitle, style: TextStyle(fontSize: 12, color: AppColors.ts(context))),
+                  Text(subtitle, style: TextStyle(fontSize: 12, color: context.tokens.ink2)),
                 ],
               ),
             ),
-            Icon(Icons.chevron_right, color: AppColors.ts(context), size: 22),
+            Icon(Icons.chevron_right, color: context.tokens.ink2, size: 22),
           ],
         ),
       ),

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../constants/colors.dart';
+import '../../constants/app_tokens.dart';
 import '../../models/schedule.dart';
 import '../../providers/schedule_provider.dart';
 
@@ -173,7 +173,7 @@ class _AddScheduleScreenState extends State<AddScheduleScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('删除', style: TextStyle(color: Color(0xFFEF4444))),
+            child: Text('删除', style: TextStyle(color: context.tokens.error)),
           ),
         ],
       ),
@@ -230,12 +230,12 @@ class _AddScheduleScreenState extends State<AddScheduleScreen> {
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                   ),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     hintText: '日程标题',
                     hintStyle: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w500,
-                      color: Color(0xFF94A3B8),
+                      color: context.tokens.ink3,
                     ),
                     border: InputBorder.none,
                     prefixIcon: Icon(Icons.title, size: 22),
@@ -261,9 +261,9 @@ class _AddScheduleScreenState extends State<AddScheduleScreen> {
                   controller: _descriptionController,
                   maxLines: 3,
                   style: const TextStyle(fontSize: 15),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     hintText: '添加备注（可选）',
-                    hintStyle: TextStyle(color: Color(0xFF94A3B8), fontSize: 15),
+                    hintStyle: TextStyle(color: context.tokens.ink3, fontSize: 15),
                     border: InputBorder.none,
                     prefixIcon: Icon(Icons.edit_note, size: 22),
                   ),
@@ -576,17 +576,17 @@ class _AddScheduleScreenState extends State<AddScheduleScreen> {
                   child: OutlinedButton(
                     onPressed: _delete,
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: Color(0xFFEF4444), width: 1.5),
+                      side: BorderSide(color: context.tokens.error, width: 1.5),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    child: const Text(
+                    child: Text(
                       '删除日程',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFFEF4444),
+                        color: context.tokens.error,
                       ),
                     ),
                   ),
@@ -654,14 +654,14 @@ class _AddScheduleScreenState extends State<AddScheduleScreen> {
                 const SizedBox(width: 6),
                 GestureDetector(
                   onTap: onClear,
-                  child: const Icon(
+                  child: Icon(
                     Icons.cancel_rounded,
-                    color: Color(0xFF94A3B8),
+                    color: context.tokens.ink3,
                     size: 20,
                   ),
                 ),
               ],
-              Icon(Icons.chevron_right, color: AppColors.ts(context), size: 22),
+              Icon(Icons.chevron_right, color: context.tokens.ink2, size: 22),
             ],
           ),
         ),

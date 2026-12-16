@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../constants/colors.dart';
+import '../../constants/app_tokens.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
@@ -109,7 +109,7 @@ class AboutScreen extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
-        border: Border.all(color: AppColors.ts(context)),
+        border: Border.all(color: context.tokens.ink2),
         borderRadius: BorderRadius.circular(12),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
@@ -166,7 +166,7 @@ class _BulletText extends StatelessWidget {
             width: 70,
             child: Text(
               label,
-              style: TextStyle(fontSize: 14, color: AppColors.ts(context), fontWeight: FontWeight.w500),
+              style: TextStyle(fontSize: 14, color: context.tokens.ink2, fontWeight: FontWeight.w500),
             ),
           ),
           const SizedBox(width: 8),

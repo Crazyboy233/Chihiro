@@ -2,11 +2,70 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../constants/app_tokens.dart';
+import '../../models/category.dart';
+import '../../models/transaction.dart';
 import '../../providers/theme_provider.dart';
+import '../../services/database_service.dart';
+import '../../utils/date_utils.dart' as qx;
+import '../../utils/number_utils.dart';
 import '../../widgets/app_background.dart';
 
-class AppearanceScreen extends StatelessWidget {
+class AppearanceScreen extends StatefulWidget {
   const AppearanceScreen({super.key});
+
+  @override
+  State<AppearanceScreen> createState() => _AppearanceScreenState();
+}
+
+class _AppearanceScreenState extends State<AppearanceScreen> {
+  _HomePreviewData? _previewData;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPreviewData();
+  }
+
+  /// 读取当前账本本月的真实数据，供主题卡中的首页预览使用
+  Future<void> _loadPreviewData() async {
+    final now = qx.DateUtils.getBeijingTime();
+    final start = DateTime(now.year, now.month, 1);
+    final end = DateTime(now.year, now.month + 1, 0, 23, 59, 59);
+    final monthLabel = '${now.year}年${now.month}月';
+    try {
+      final summary =
+          await DatabaseService.instance.getSummaryByDateRange(start, end);
+      final transactions = await DatabaseService.instance
+          .getTransactions(startDate: start, endDate: end);
+      final expenseCats =
+          await DatabaseService.instance.getCategories('expense');
+      final incomeCats =
+          await DatabaseService.instance.getCategories('income');
+      final categories = <int, Category>{
+        for (final c in [...expenseCats, ...incomeCats])
+          if (c.id != null) c.id!: c,
+      };
+      if (!mounted) return;
+      setState(() {
+        _previewData = _HomePreviewData(
+          summary: summary,
+          transactions: transactions.take(6).toList(),
+          categories: categories,
+          monthLabel: monthLabel,
+        );
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _previewData = _HomePreviewData(
+          summary: const {'income': 0, 'expense': 0, 'balance': 0},
+          transactions: const [],
+          categories: const {},
+          monthLabel: monthLabel,
+        );
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +100,7 @@ class AppearanceScreen extends StatelessWidget {
                       themeProvider,
                       t,
                       effectiveDark: effectiveDark,
+                      data: _previewData,
                     ),
                     const SizedBox(height: 24),
                     _sectionTitle(t, '材质'),
@@ -134,6 +194,7 @@ class AppearanceScreen extends StatelessWidget {
     ThemeProvider provider,
     AppTokens t, {
     required bool effectiveDark,
+    required _HomePreviewData? data,
   }) {
     final normalThemes = AppTokens.themeIds.where((id) => id != 'glass').toList();
 
@@ -157,6 +218,7 @@ class AppearanceScreen extends StatelessWidget {
               selected: provider.themeId == id,
               onTap: () => provider.setThemeId(id),
               compact: true,
+              data: data,
             );
           },
         ),
@@ -167,6 +229,7 @@ class AppearanceScreen extends StatelessWidget {
           selected: provider.themeId == 'glass',
           onTap: () => provider.setThemeId('glass'),
           compact: false,
+          data: data,
         ),
       ],
     );
@@ -323,6 +386,7 @@ class _ThemeCard extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
   final bool compact;
+  final _HomePreviewData? data;
 
   const _ThemeCard({
     required this.id,
@@ -330,6 +394,7 @@ class _ThemeCard extends StatelessWidget {
     required this.selected,
     required this.onTap,
     required this.compact,
+    this.data,
   });
 
   @override
@@ -358,12 +423,22 @@ class _ThemeCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (compact)
-                Expanded(child: _MiniHomePreview(tokens: previewTokens))
+                Expanded(
+                  child: _MiniHomePreview(
+                    tokens: previewTokens,
+                    data: data,
+                    wide: false,
+                  ),
+                )
               else
                 SizedBox(
-                  height: 150,
+                  height: 164,
                   width: double.infinity,
-                  child: _MiniHomePreview(tokens: previewTokens),
+                  child: _MiniHomePreview(
+                    tokens: previewTokens,
+                    data: data,
+                    wide: true,
+                  ),
                 ),
               const SizedBox(height: 8),
               Row(
@@ -429,193 +504,480 @@ class _ThemeCard extends StatelessWidget {
   }
 }
 
+class _HomePreviewData {
+  final Map<String, double> summary;
+  final List<Transaction> transactions;
+  final Map<int, Category> categories;
+  final String monthLabel;
+
+  const _HomePreviewData({
+    required this.summary,
+    required this.transactions,
+    required this.categories,
+    required this.monthLabel,
+  });
+}
+
+/// 主题卡中的首页预览：按对应主题令牌渲染真实首页布局与用户本月数据。
 class _MiniHomePreview extends StatelessWidget {
   final AppTokens tokens;
+  final _HomePreviewData? data;
+  final bool wide;
 
-  const _MiniHomePreview({required this.tokens});
+  const _MiniHomePreview({
+    required this.tokens,
+    this.data,
+    this.wide = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final canvasWidth = wide ? 360.0 : 170.0;
+    final canvasHeight = wide ? 164.0 : 220.0;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: ClipRect(
+        child: FittedBox(
+          fit: BoxFit.cover,
+          alignment: Alignment.topCenter,
+          child: SizedBox(
+            width: canvasWidth,
+            height: canvasHeight,
+            child: _HomePreviewCanvas(
+              tokens: tokens,
+              data: data,
+              wide: wide,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HomePreviewCanvas extends StatelessWidget {
+  final AppTokens tokens;
+  final _HomePreviewData? data;
+  final bool wide;
+
+  const _HomePreviewCanvas({
+    required this.tokens,
+    required this.data,
+    required this.wide,
+  });
 
   @override
   Widget build(BuildContext context) {
     final t = tokens;
-    final bgColors = t.bgGradient.length > 1
-        ? t.bgGradient
-        : <Color>[t.bg, t.bg];
+    final bgColors =
+        t.bgGradient.length > 1 ? t.bgGradient : <Color>[t.bg, t.bg];
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: bgColors,
+            ),
+          ),
+        ),
+        if (t.bgGlows.isNotEmpty)
+          Positioned(
+            top: -34,
+            right: -24,
+            width: 120,
+            height: 100,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    t.bgGlows.first,
+                    t.bgGlows.first.withValues(alpha: 0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        if (t.bgGlows.length > 1)
+          Positioned(
+            bottom: -40,
+            left: -30,
+            width: 130,
+            height: 120,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    t.bgGlows[1],
+                    t.bgGlows[1].withValues(alpha: 0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        Padding(
+          padding: EdgeInsets.all(wide ? 10 : 8),
+          child: wide ? _buildWide(t) : _buildCompact(t),
+        ),
+      ],
+    );
+  }
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: Stack(
-        fit: StackFit.expand,
+  Widget _buildHeader(AppTokens t) {
+    return Row(
+      children: [
+        Text(
+          'Chihiro',
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            color: t.ink,
+            letterSpacing: -0.2,
+            height: 1.0,
+          ),
+        ),
+        const Spacer(),
+        Icon(Icons.search, size: 10, color: t.ink2),
+        const SizedBox(width: 4),
+        Icon(Icons.filter_list, size: 10, color: t.ink2),
+      ],
+    );
+  }
+
+  Widget _buildCompact(AppTokens t) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildHeader(t),
+        const SizedBox(height: 5),
+        _buildHero(t),
+        const SizedBox(height: 5),
+        Expanded(child: _buildTransactions(t, maxRows: 3)),
+        const SizedBox(height: 4),
+        _buildMiniDock(t),
+      ],
+    );
+  }
+
+  Widget _buildWide(AppTokens t) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          flex: 5,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildHeader(t),
+              const SizedBox(height: 5),
+              _buildHero(t),
+              const Spacer(),
+              _buildMiniDock(t),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          flex: 6,
+          child: _buildTransactions(t, maxRows: 4),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildHero(AppTokens t) {
+    final summary = data?.summary ?? const <String, double>{};
+    final income = summary['income'] ?? 0;
+    final expense = summary['expense'] ?? 0;
+    final balance = summary['balance'] ?? 0;
+    final heroColors = t.heroColors.length >= 2
+        ? t.heroColors
+        : <Color>[t.heroColors.first, t.heroColors.first];
+    final fg = t.onHero;
+    final incomeFg = t.isGlass ? t.incomeInk : fg;
+    final expenseFg = t.isGlass ? t.expenseInk : fg;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(9, 7, 9, 7),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: heroColors,
+        ),
+        borderRadius: BorderRadius.circular(12),
+        border: t.isGlass ? Border.all(color: t.heroBorder, width: 1) : null,
+        boxShadow: t.isGlass ? t.heroShadow : null,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '本月结余',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 8,
+                    fontWeight: FontWeight.w600,
+                    color: fg.withValues(alpha: 0.78),
+                    height: 1.1,
+                  ),
+                ),
+              ),
+              Text(
+                data?.monthLabel ?? '本月',
+                style: TextStyle(
+                  fontSize: 6.5,
+                  color: fg.withValues(alpha: 0.65),
+                  height: 1.1,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              '¥${NumberUtils.formatCurrency(balance)}',
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: 19,
+                fontWeight: FontWeight.w800,
+                color: fg,
+                height: 1.05,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+          const SizedBox(height: 5),
+          Row(
+            children: [
+              Expanded(
+                child: Row(
+                  children: [
+                    Container(
+                      width: 4,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: t.income,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 3),
+                    Expanded(
+                      child: Text(
+                        '收 ${NumberUtils.formatCurrency(income)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 7.5,
+                          fontWeight: FontWeight.w600,
+                          color: incomeFg,
+                          height: 1.1,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Row(
+                  children: [
+                    Container(
+                      width: 4,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: t.expense,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 3),
+                    Expanded(
+                      child: Text(
+                        '支 ${NumberUtils.formatCurrency(expense)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 7.5,
+                          fontWeight: FontWeight.w600,
+                          color: expenseFg,
+                          height: 1.1,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTransactions(AppTokens t, {required int maxRows}) {
+    final txs = data?.transactions ?? const <Transaction>[];
+    final rows = txs.take(maxRows).toList();
+    final cardColors = t.isGlass && t.cardGradient.isNotEmpty
+        ? t.cardGradient
+        : <Color>[t.cardColor, t.cardColor];
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(7, 6, 7, 4),
+      decoration: BoxDecoration(
+        color: t.isGlass ? null : t.cardColor,
+        gradient: t.isGlass
+            ? LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: bgColors,
+                colors: cardColors,
+              )
+            : null,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: t.isGlass ? t.cardBorder : t.line,
+          width: 1,
+        ),
+        boxShadow: t.isGlass ? t.cardShadow : t.shadowCard,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Text(
+                '流水',
+                style: TextStyle(
+                  fontSize: 8,
+                  fontWeight: FontWeight.w700,
+                  color: t.ink,
+                  height: 1.1,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                data?.monthLabel ?? '',
+                style: TextStyle(
+                  fontSize: 6.5,
+                  color: t.ink3,
+                  height: 1.1,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 3),
+          Expanded(
+            child: rows.isEmpty
+                ? Center(
+                    child: Text(
+                      data == null ? '加载中…' : '本月暂无记录',
+                      style: TextStyle(fontSize: 7.5, color: t.ink3),
+                    ),
+                  )
+                : ListView.separated(
+                    padding: EdgeInsets.zero,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: rows.length,
+                    separatorBuilder: (_, __) => Container(
+                      height: 0.5,
+                      color: t.line,
+                    ),
+                    itemBuilder: (_, index) =>
+                        _buildTransactionRow(t, rows[index]),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTransactionRow(AppTokens t, Transaction tx) {
+    final category = data?.categories[tx.categoryId];
+    final isIncome = tx.type == 'income';
+    final icon = category?.icon ?? (isIncome ? '💰' : '💸');
+    final name = category?.name ??
+        tx.categoryNote ??
+        (isIncome ? '收入' : '支出');
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2.5),
+      child: Row(
+        children: [
+          Container(
+            width: 17,
+            height: 17,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: t.soft,
+              borderRadius: BorderRadius.circular(5),
+            ),
+            child: Text(
+              icon,
+              style: const TextStyle(fontSize: 8.5, height: 1.0),
+            ),
+          ),
+          const SizedBox(width: 5),
+          Expanded(
+            child: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 7.5,
+                fontWeight: FontWeight.w600,
+                color: t.ink,
+                height: 1.1,
               ),
             ),
           ),
-          if (t.bgGlows.isNotEmpty)
-            Positioned(
-              top: -28,
-              right: -20,
-              width: 110,
-              height: 90,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      t.bgGlows.first.withValues(alpha: 0.85),
-                      t.bgGlows.first.withValues(alpha: 0),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: t.isGlass ? null : t.heroColors.first,
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: t.isGlass
-                          ? t.heroColors
-                          : (t.heroColors.length >= 2
-                              ? t.heroColors
-                              : [t.heroColors.first, t.heroColors.first]),
-                    ),
-                    borderRadius: BorderRadius.circular(10),
-                    border: t.isGlass
-                        ? Border.all(color: t.heroBorder, width: 1)
-                        : null,
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 6,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        width: 36,
-                        height: 5,
-                        decoration: BoxDecoration(
-                          color: (t.isGlass ? t.ink : t.onPrimary)
-                              .withValues(alpha: 0.55),
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Container(
-                        width: 64,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: t.isGlass ? t.ink : t.onPrimary,
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Expanded(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: t.isGlass
-                          ? (t.cardGradient.isNotEmpty
-                              ? t.cardGradient.first
-                              : t.surface)
-                          : t.cardColor,
-                      borderRadius: BorderRadius.circular(10),
-                      border: t.isGlass
-                          ? Border.all(color: t.cardBorder, width: 1)
-                          : Border.all(color: t.line, width: 1),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 6,
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              width: 10,
-                              height: 10,
-                              decoration: BoxDecoration(
-                                color: t.soft,
-                                borderRadius: BorderRadius.circular(3),
-                              ),
-                            ),
-                            const SizedBox(width: 5),
-                            Expanded(
-                              child: Container(
-                                height: 5,
-                                decoration: BoxDecoration(
-                                  color: t.ink.withValues(alpha: 0.55),
-                                  borderRadius: BorderRadius.circular(3),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 5),
-                            Container(
-                              width: 18,
-                              height: 5,
-                              decoration: BoxDecoration(
-                                color: t.expense,
-                                borderRadius: BorderRadius.circular(3),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 5),
-                        Row(
-                          children: [
-                            Container(
-                              width: 10,
-                              height: 10,
-                              decoration: BoxDecoration(
-                                color: t.soft,
-                                borderRadius: BorderRadius.circular(3),
-                              ),
-                            ),
-                            const SizedBox(width: 5),
-                            Expanded(
-                              child: Container(
-                                height: 5,
-                                decoration: BoxDecoration(
-                                  color: t.ink.withValues(alpha: 0.35),
-                                  borderRadius: BorderRadius.circular(3),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 5),
-                            Container(
-                              width: 18,
-                              height: 5,
-                              decoration: BoxDecoration(
-                                color: t.income,
-                                borderRadius: BorderRadius.circular(3),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+          const SizedBox(width: 4),
+          Text(
+            '${isIncome ? '+' : '-'}${NumberUtils.formatCurrency(tx.amount)}',
+            maxLines: 1,
+            style: TextStyle(
+              fontSize: 7.5,
+              fontWeight: FontWeight.w700,
+              color: isIncome ? t.incomeInk : t.expenseInk,
+              height: 1.1,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMiniDock(AppTokens t) {
+    return Container(
+      height: 16,
+      decoration: BoxDecoration(
+        color: t.isGlass ? t.surface.withValues(alpha: 0.55) : t.surface,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: t.isGlass ? t.cardBorder : t.line,
+          width: 0.5,
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          Icon(Icons.home_rounded, size: 9, color: t.primary),
+          Icon(Icons.bar_chart_rounded, size: 8, color: t.ink3),
+          Icon(Icons.calendar_today_rounded, size: 8, color: t.ink3),
+          Icon(Icons.check_circle_outline, size: 8, color: t.ink3),
+          Icon(Icons.person_outline, size: 8, color: t.ink3),
         ],
       ),
     );

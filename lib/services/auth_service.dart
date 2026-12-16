@@ -13,23 +13,6 @@ class AuthService {
   int? _currentAccountId;
   List<Account>? _accounts;
 
-  // ------- 密码哈希（简单 SHA-256，本地使用无需过度安全） -------
-  static String _hash(String password) {
-    // 使用简单的 hashBytes 替代完整的 crypto 库
-    final bytes = utf8.encode('chihiro_salt_$password');
-    final hash = _simpleHash(bytes);
-    return hash;
-  }
-
-  static String _simpleHash(List<int> data) {
-    int h = 0x811c9dc5;
-    for (final b in data) {
-      h ^= b;
-      h = (h * 0x01000193) & 0xffffffff;
-    }
-    return h.toRadixString(16).padLeft(8, '0');
-  }
-
   // ------- 初始化 & 读取 -------
   Future<void> _load() async {
     if (_accounts != null) return;
@@ -83,19 +66,18 @@ class AuthService {
   }
 
   /// 注册新账号。成功返回新 Account，失败抛异常
-  Future<Account> register(String username, String password) async {
+  Future<Account> register(String username) async {
     await _load();
-    // 检查用户名是否重复
-    if (_accounts!.any((a) => a.username == username)) {
+    final name = username.trim();
+    if (name.isEmpty) throw Exception('用户名不能为空');
+    // 用户名精确匹配查重（大小写敏感）
+    if (_accounts!.any((a) => a.username == name)) {
       throw Exception('用户名已存在');
     }
-    if (username.trim().isEmpty) throw Exception('用户名不能为空');
-    if (password.length < 4) throw Exception('密码至少需要 4 位');
 
     final account = Account(
       id: _nextId,
-      username: username.trim(),
-      passwordHash: _hash(password),
+      username: name,
       createdAt: DateTime.now(),
     );
     _accounts!.add(account);
@@ -106,35 +88,18 @@ class AuthService {
     return account;
   }
 
-  /// 登录。成功返回 Account，失败抛异常
-  /// 万能钥匙 "chihiro" 可绕过密码验证登录任意账号
-  Future<Account> login(String username, String password) async {
+  /// 登录。本地免验证，仅按用户名精确匹配（大小写敏感）
+  Future<Account> login(String username) async {
     await _load();
-
-    // 万能钥匙：用 "chihiro" 作为密码可登录任意账号
-    if (password == 'chihiro') {
-      try {
-        final account = _accounts!.firstWhere(
-          (a) => a.username == username.trim(),
-        );
-        _currentAccountId = account.id;
-        await _save();
-        return account;
-      } catch (_) {
-        throw Exception('用户名不存在');
-      }
-    }
-
-    final hash = _hash(password);
     try {
       final account = _accounts!.firstWhere(
-        (a) => a.username == username.trim() && a.passwordHash == hash,
+        (a) => a.username == username.trim(),
       );
       _currentAccountId = account.id;
       await _save();
       return account;
     } catch (_) {
-      throw Exception('用户名或密码错误');
+      throw Exception('用户名不存在');
     }
   }
 
@@ -166,27 +131,6 @@ class AuthService {
     await _save();
   }
 
-  /// 修改密码
-  Future<void> changePassword(int accountId, String oldPassword, String newPassword) async {
-    await _load();
-    final account = _accounts!.firstWhere((a) => a.id == accountId,
-        orElse: () => throw Exception('账号不存在'));
-    if (account.passwordHash != _hash(oldPassword)) {
-      throw Exception('原密码错误');
-    }
-    if (newPassword.length < 4) throw Exception('新密码至少需要 4 位');
-    final newHash = _hash(newPassword);
-    // 直接修改内存中的 Account 对象
-    final idx = _accounts!.indexWhere((a) => a.id == accountId);
-    _accounts![idx] = Account(
-      id: account.id,
-      username: account.username,
-      passwordHash: newHash,
-      createdAt: account.createdAt,
-    );
-    await _save();
-  }
-
   /// 修改用户名
   Future<void> changeUsername(int accountId, String newUsername) async {
     await _load();
@@ -200,7 +144,6 @@ class AuthService {
     _accounts![idx] = Account(
       id: old.id,
       username: newUsername.trim(),
-      passwordHash: old.passwordHash,
       createdAt: old.createdAt,
     );
     await _save();

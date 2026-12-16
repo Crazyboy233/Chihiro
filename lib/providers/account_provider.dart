@@ -44,12 +44,12 @@ class AccountProvider extends ChangeNotifier {
   }
 
   /// 注册（不自动登录，注册后需手动登录）
-  Future<void> register(String username, String password) async {
+  Future<void> register(String username) async {
     _isLoading = true;
     notifyListeners();
 
     try {
-      await AuthService.instance.register(username, password);
+      await AuthService.instance.register(username);
       _accounts = await AuthService.instance.getAccounts();
       // 注册后不自动登录，保持当前登录状态
     } catch (e) {
@@ -61,12 +61,12 @@ class AccountProvider extends ChangeNotifier {
   }
 
   /// 登录
-  Future<void> login(String username, String password) async {
+  Future<void> login(String username) async {
     _isLoading = true;
     notifyListeners();
 
     try {
-      _currentAccount = await AuthService.instance.login(username, password);
+      _currentAccount = await AuthService.instance.login(username);
       _accounts = await AuthService.instance.getAccounts();
       _needsLogin = false;
     } catch (e) {
@@ -111,13 +111,6 @@ class AccountProvider extends ChangeNotifier {
     }
     _needsLogin = _currentAccount == null;
     notifyListeners();
-  }
-
-  /// 修改密码
-  Future<void> changePassword(String oldPassword, String newPassword) async {
-    if (_currentAccount == null) throw Exception('未登录');
-    await AuthService.instance.changePassword(
-        _currentAccount!.id, oldPassword, newPassword);
   }
 
   /// 修改用户名

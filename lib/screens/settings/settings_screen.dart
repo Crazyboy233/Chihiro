@@ -122,60 +122,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Future<void> _changePassword() async {
-    final oldCtrl = TextEditingController();
-    final newCtrl = TextEditingController();
-    final confirmCtrl = TextEditingController();
-
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('修改密码'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: oldCtrl, obscureText: true,
-              decoration: const InputDecoration(labelText: '原密码', border: OutlineInputBorder()),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: newCtrl, obscureText: true,
-              decoration: const InputDecoration(labelText: '新密码', border: OutlineInputBorder()),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: confirmCtrl, obscureText: true,
-              decoration: const InputDecoration(labelText: '确认新密码', border: OutlineInputBorder()),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('确认')),
-        ],
-      ),
-    );
-
-    if (confirmed != true) return;
-    if (newCtrl.text != confirmCtrl.text) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('两次输入的新密码不一致')));
-      }
-      return;
-    }
-    try {
-      await context.read<AccountProvider>().changePassword(oldCtrl.text, newCtrl.text);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('密码修改成功')));
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${e}'.replaceFirst('Exception: ', ''))),
-        );
-      }
-    }
-  }
-
   // ======================== 账本 ========================
 
   Future<void> _switchBook(int bookId) async {
@@ -419,7 +365,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ),
                   _buildSubTile(Icons.edit, '修改用户名', _changeUsername),
-                  _buildSubTile(Icons.lock_outline, '修改密码', _changePassword),
                 ],
                 // 账号列表
                 if (accounts.length > 1) ...[

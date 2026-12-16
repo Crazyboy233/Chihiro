@@ -164,15 +164,6 @@ class _AccountScreenState extends State<AccountScreen> {
                   subtitle: '注册一个新账号',
                   onTap: _addAccount,
                 ),
-                if (currentAccount != null) ...[
-                  const Divider(height: 1),
-                  _buildListTile(
-                    icon: Icons.lock_reset,
-                    title: '修改密码',
-                    subtitle: '修改当前账号的密码',
-                    onTap: _changePassword,
-                  ),
-                ],
               ],
             ),
           ),
@@ -251,70 +242,6 @@ class _AccountScreenState extends State<AccountScreen> {
         await context.read<CategoryProvider>().loadCategories();
         await context.read<TransactionProvider>().loadTransactions();
         await context.read<HabitProvider>().loadGoals();
-      }
-    }
-  }
-
-  Future<void> _changePassword() async {
-    final oldCtrl = TextEditingController();
-    final newCtrl = TextEditingController();
-    final confirmCtrl = TextEditingController();
-
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('修改密码'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: oldCtrl,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: '原密码', border: OutlineInputBorder()),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: newCtrl,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: '新密码', border: OutlineInputBorder()),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: confirmCtrl,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: '确认新密码', border: OutlineInputBorder()),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('确认')),
-        ],
-      ),
-    );
-
-    if (confirmed != true) return;
-    if (newCtrl.text != confirmCtrl.text) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('两次输入的新密码不一致')),
-        );
-      }
-      return;
-    }
-
-    try {
-      await context.read<AccountProvider>().changePassword(oldCtrl.text, newCtrl.text);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('密码修改成功')),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${e}'.replaceFirst('Exception: ', ''))),
-        );
       }
     }
   }

@@ -7,7 +7,6 @@ import 'providers/category_provider.dart';
 import 'providers/transaction_provider.dart';
 import 'providers/schedule_provider.dart';
 import 'providers/habit_provider.dart';
-import 'providers/countdown_provider.dart';
 import 'providers/account_provider.dart';
 import 'providers/book_provider.dart';
 import 'providers/theme_provider.dart';
@@ -36,7 +35,6 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => TransactionProvider()),
         ChangeNotifierProvider(create: (_) => ScheduleProvider()),
         ChangeNotifierProvider(create: (_) => HabitProvider()),
-        ChangeNotifierProvider(create: (_) => CountdownProvider()),
         ChangeNotifierProvider(create: (_) => AccountProvider()),
         ChangeNotifierProvider(create: (_) => BookProvider()),
         ChangeNotifierProvider(create: (_) => ThemeProvider()..load()),
@@ -96,7 +94,7 @@ class _AppShellState extends State<AppShell> {
 
     if (migrated && accountProvider.accounts.isEmpty) {
       try {
-        await AuthService.instance.register('默认用户', '123456');
+        await AuthService.instance.register('默认用户');
         await accountProvider.refresh();
       } catch (_) {}
     }

@@ -13,15 +13,10 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   bool _isLogin = true; // true=登录, false=注册
   final _usernameCtrl = TextEditingController();
-  final _passwordCtrl = TextEditingController();
-  final _confirmCtrl = TextEditingController();
-  bool _obscure = true;
 
   @override
   void dispose() {
     _usernameCtrl.dispose();
-    _passwordCtrl.dispose();
-    _confirmCtrl.dispose();
     super.dispose();
   }
 
@@ -88,43 +83,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
-
-                // 密码
-                TextField(
-                  controller: _passwordCtrl,
-                  obscureText: _obscure,
-                  decoration: InputDecoration(
-                    labelText: '密码',
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    suffixIcon: IconButton(
-                      icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility),
-                      onPressed: () => setState(() => _obscure = !_obscure),
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // 确认密码（仅注册）
-                if (!_isLogin) ...[
-                  TextField(
-                    controller: _confirmCtrl,
-                    obscureText: _obscure,
-                    decoration: InputDecoration(
-                      labelText: '确认密码',
-                      prefixIcon: const Icon(Icons.lock_outline),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                ],
-
-                const SizedBox(height: 8),
+                const SizedBox(height: 32),
 
                 // 按钮
                 SizedBox(
@@ -155,32 +114,12 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
 
-                const SizedBox(height: 16),
-
-                // 升级提示
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Colors.blue[50],
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Text(
-                    '💡 从旧版升级？默认账号：默认用户 / 123456\n忘密码可用万能密码 chihiro 登录',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12, color: Colors.black54, height: 1.5),
-                  ),
-                ),
-
                 const SizedBox(height: 8),
 
                 // 切换 登录/注册
                 TextButton(
                   onPressed: () {
-                    setState(() {
-                      _isLogin = !_isLogin;
-                      _passwordCtrl.clear();
-                      _confirmCtrl.clear();
-                    });
+                    setState(() => _isLogin = !_isLogin);
                   },
                   child: Text(
                     _isLogin ? '还没有账号？去注册' : '已有账号？去登录',
@@ -197,22 +136,16 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _submit() async {
     final username = _usernameCtrl.text.trim();
-    final password = _passwordCtrl.text;
 
-    if (username.isEmpty || password.isEmpty) {
-      _showError('请输入用户名和密码');
-      return;
-    }
-
-    if (!_isLogin && password != _confirmCtrl.text) {
-      _showError('两次输入的密码不一致');
+    if (username.isEmpty) {
+      _showError('请输入用户名');
       return;
     }
 
     final provider = context.read<AccountProvider>();
     try {
       if (_isLogin) {
-        await provider.login(username, password);
+        await provider.login(username);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('登录成功'), backgroundColor: Colors.green),
@@ -222,7 +155,7 @@ class _LoginScreenState extends State<LoginScreen> {
           }
         }
       } else {
-        await provider.register(username, password);
+        await provider.register(username);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -230,11 +163,7 @@ class _LoginScreenState extends State<LoginScreen> {
               backgroundColor: Colors.green,
             ),
           );
-          setState(() {
-            _isLogin = true;
-            _passwordCtrl.clear();
-            _confirmCtrl.clear();
-          });
+          setState(() => _isLogin = true);
         }
       }
     } catch (e) {

@@ -117,7 +117,7 @@ class DBHelper {
 
   int? get activeBookId => _activeBookId;
 
-  /// 当前活跃账号 ID（日程/打卡/倒数日所属账号）
+  /// 当前活跃账号 ID（日程/打卡所属账号）
   int? get activeAccountId => _activeAccountId;
 
   /// 设置当前活跃账本，如果与当前不同则关闭旧连接
@@ -185,7 +185,7 @@ class DBHelper {
 
     _activeAccountDb = await openDatabase(
       dbPath,
-      version: 2,
+      version: 3,
       onCreate: _createAccountDB,
       onUpgrade: _upgradeAccountDB,
     );
@@ -270,37 +270,12 @@ class DBHelper {
         FOREIGN KEY (goal_id) REFERENCES habit_goals (id)
       )
     ''');
-
-    await db.execute('''
-      CREATE TABLE countdown_days (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        title TEXT NOT NULL,
-        target_date TEXT NOT NULL,
-        type TEXT NOT NULL DEFAULT 'countdown',
-        color TEXT,
-        note TEXT,
-        created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL
-      )
-    ''');
   }
 
   Future<void> _upgradeAccountDB(Database db, int oldVersion, int newVersion) async {
-    if (oldVersion < 2) {
-      try {
-        await db.execute('''
-          CREATE TABLE countdown_days (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            title TEXT NOT NULL,
-            target_date TEXT NOT NULL,
-            type TEXT NOT NULL DEFAULT 'countdown',
-            color TEXT,
-            note TEXT,
-            created_at TEXT NOT NULL,
-            updated_at TEXT NOT NULL
-          )
-        ''');
-      } catch (_) {}
+    if (oldVersion < 3) {
+      // 已移除功能遗留的旧表直接删除（数据不可恢复）
+      await db.execute('DROP TABLE IF EXISTS countdown_days');
     }
   }
 

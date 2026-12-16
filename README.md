@@ -33,7 +33,7 @@
 - 支持多账号注册/登录，账号间数据完全隔离
 - 同一账号下可创建多个账本，每个账本独立数据库文件（`chihiro_book_{id}.db`）
 - 日程与打卡为账号级别共享，账单为账本级别隔离
-- 万能密码 `chihiro` 可登录任意账号（本地应用体验保障）
+- 仅需用户名即可注册/登录（本地免验证，数据均保存在本机）
 
 ### 数据备份
 - JSON 格式导出：支持单账本导出 / 全账号导出（含所有账本 + 日程 + 打卡）
@@ -94,7 +94,7 @@ Chihiro/
 │   │   ├── schedule_provider.dart         # 日程状态（时间范围筛选/跨天处理）
 │   │   └── transaction_provider.dart      # 交易状态（筛选/翻页/统计）
 │   ├── services/
-│   │   ├── auth_service.dart              # 认证服务（注册/登录/密码哈希）
+│   │   ├── auth_service.dart              # 账号服务（注册/登录/切换/删除）
 │   │   ├── book_service.dart              # 账本服务（元数据 + 独立数据库文件管理）
 │   │   └── database_service.dart          # 数据库 CRUD 统一接口
 │   ├── utils/
@@ -140,7 +140,7 @@ Chihiro/
 
 ```
 SharedPreferences（元数据）
-├── chihiro_accounts        → JSON Account[]  （账号列表 + 密码哈希）
+├── chihiro_accounts        → JSON Account[]  （账号列表）
 ├── chihiro_active_account  → int              （当前活跃账号 ID）
 ├── chihiro_books           → JSON Book[]     （账本元数据列表）
 └── chihiro_active_book     → int              （当前活跃账本 ID）
@@ -188,7 +188,7 @@ MainScreen（5 Tab BottomNavigationBar）
 - **多账本独立数据库**：每个账本一个 `.db` 文件，切换账本 = 切换数据库连接，彻底数据隔离
 - **追加合并式导入**：导入不覆盖现有数据，带 ID 映射和外键重定向去重逻辑
 - **旧版兼容迁移**：自动检测并迁移旧版 `qianxun.db` 到新版多账本结构
-- **万能密码**：`chihiro` 可在本地绕过密码验证登录任意账号
+- **本地免验证登录**：仅凭用户名进入对应账号（非安全边界）
 
 ## 开发环境要求
 

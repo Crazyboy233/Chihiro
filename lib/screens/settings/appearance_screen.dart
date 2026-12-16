@@ -357,9 +357,14 @@ class _ThemeCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: _MiniHomePreview(tokens: previewTokens),
-              ),
+              if (compact)
+                Expanded(child: _MiniHomePreview(tokens: previewTokens))
+              else
+                SizedBox(
+                  height: 150,
+                  width: double.infinity,
+                  child: _MiniHomePreview(tokens: previewTokens),
+                ),
               const SizedBox(height: 8),
               Row(
                 children: [

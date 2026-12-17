@@ -1,24 +1,34 @@
+import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
+
+import 'constants/app_tokens.dart';
+import 'constants/icons.dart';
 import 'constants/routes.dart';
 import 'constants/theme.dart';
-import 'providers/category_provider.dart';
-import 'providers/transaction_provider.dart';
-import 'providers/schedule_provider.dart';
-import 'providers/habit_provider.dart';
 import 'providers/account_provider.dart';
 import 'providers/book_provider.dart';
+import 'providers/category_provider.dart';
+import 'providers/habit_provider.dart';
+import 'providers/schedule_provider.dart';
 import 'providers/theme_provider.dart';
+import 'providers/transaction_provider.dart';
+import 'screens/auth/login_screen.dart';
+import 'screens/category/category_list_screen.dart';
+import 'screens/home/home_screen.dart';
+import 'screens/schedule/add_schedule_screen.dart';
+import 'screens/schedule/habit_screen.dart';
+import 'screens/schedule/schedule_screen.dart';
+import 'screens/settings/settings_screen.dart';
+import 'screens/statistics/statistics_screen.dart';
+import 'screens/transaction/add_transaction_screen.dart';
 import 'services/auth_service.dart';
 import 'utils/db_helper.dart';
-import 'screens/home/home_screen.dart';
-import 'screens/statistics/statistics_screen.dart';
-import 'screens/schedule/schedule_screen.dart';
-import 'screens/schedule/habit_screen.dart';
-import 'screens/settings/settings_screen.dart';
-import 'screens/category/category_list_screen.dart';
-import 'screens/auth/login_screen.dart';
+import 'widgets/app_background.dart';
+import 'widgets/app_icon.dart';
 
 void main() {
   runApp(const MyApp());
@@ -118,8 +128,21 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
     if (_initializing) {
-      return const Scaffold(body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [CircularProgressIndicator(), SizedBox(height: 16), Text('正在初始化...', style: TextStyle(color: Colors.grey))])));
+      return Scaffold(
+        backgroundColor: t.bg,
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(color: t.primary),
+              const SizedBox(height: 16),
+              Text('正在初始化...', style: TextStyle(color: t.ink2)),
+            ],
+          ),
+        ),
+      );
     }
 
     final ap = context.watch<AccountProvider>();
@@ -136,7 +159,19 @@ class _AppShellState extends State<AppShell> {
       if (accountId != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) => _initBooks(accountId));
       }
-      return const Scaffold(body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [CircularProgressIndicator(), SizedBox(height: 16), Text('正在加载数据...', style: TextStyle(color: Colors.grey))])));
+      return Scaffold(
+        backgroundColor: t.bg,
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(color: t.primary),
+              const SizedBox(height: 16),
+              Text('正在加载数据...', style: TextStyle(color: t.ink2)),
+            ],
+          ),
+        ),
+      );
     }
 
     return const MainScreen();
@@ -152,12 +187,12 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   int _currentIndex = 0;
-  final List<Widget> _screens = [
-    const HomeScreen(),
-    const StatisticsScreen(),
-    const ScheduleScreen(),
-    const HabitScreen(),
-    const SettingsScreen(),
+  final List<Widget> _screens = const [
+    HomeScreen(),
+    StatisticsScreen(),
+    ScheduleScreen(),
+    HabitScreen(),
+    SettingsScreen(),
   ];
 
   @override
@@ -165,52 +200,227 @@ class _MainScreenState extends State<MainScreen> {
     super.initState();
     Future.microtask(() async {
       if (!mounted) return;
-      context.read<CategoryProvider>().loadCategories();
-      context.read<TransactionProvider>().loadTransactions();
+      await context.read<CategoryProvider>().loadCategories();
+      await context.read<TransactionProvider>().loadTransactions();
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
+    final showFab = _currentIndex == 0 || _currentIndex == 2;
     return Scaffold(
-      body: _screens[_currentIndex],
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _currentIndex,
-        onTap: (index) {
-          setState(() {
-            _currentIndex = index;
-            if (index == 0) {
-              context.read<TransactionProvider>().setDateRangeType('month');
-            }
-          });
-        },
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home_outlined),
-            activeIcon: Icon(Icons.home),
-            label: '首页',
+      backgroundColor: t.bg,
+      resizeToAvoidBottomInset: false,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: IndexedStack(
+              index: _currentIndex,
+              children: _screens,
+            ),
           ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.bar_chart_outlined),
-            activeIcon: Icon(Icons.bar_chart),
-            label: '统计',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.calendar_today_outlined),
-            activeIcon: Icon(Icons.calendar_today),
-            label: '日程',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.check_circle_outline),
-            activeIcon: Icon(Icons.check_circle),
-            label: '打卡',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.settings_outlined),
-            activeIcon: Icon(Icons.settings),
-            label: '我的',
+          if (showFab)
+            Positioned(
+              right: 18,
+              bottom: 98,
+              child: _HomeFab(
+                onTap: () {
+                  if (_currentIndex == 0) {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const AddTransactionScreen(),
+                      ),
+                    );
+                  } else {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => AddScheduleScreen(
+                          selectedDate: DateTime.now(),
+                        ),
+                      ),
+                    );
+                  }
+                },
+              ),
+            ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: _AppDock(
+              currentIndex: _currentIndex,
+              onTap: (index) => setState(() => _currentIndex = index),
+            ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _HomeFab extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _HomeFab({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final colors = t.fabColors.length >= 2 ? t.fabColors : <Color>[t.primary, t.deep];
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 56,
+        height: 56,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: colors,
+          ),
+          borderRadius: BorderRadius.circular(20),
+          border: t.isGlass ? Border.all(color: Colors.white.withValues(alpha: 0.42)) : null,
+          boxShadow: t.fabShadow,
+        ),
+        child: Center(
+          child: AppIcon(
+            AppIcons.plus,
+            size: 24,
+            color: t.onPrimary,
+            strokeWidth: 2.2,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AppDock extends StatelessWidget {
+  final int currentIndex;
+  final ValueChanged<int> onTap;
+
+  const _AppDock({required this.currentIndex, required this.onTap});
+
+  static const _items = [
+    (label: '首页', icon: AppIcons.navHome),
+    (label: '统计', icon: AppIcons.navChart),
+    (label: '日程', icon: AppIcons.navCal),
+    (label: '打卡', icon: AppIcons.navCheck),
+    (label: '我的', icon: AppIcons.navUser),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    if (t.isGlass) {
+      final bottomInset = MediaQuery.of(context).padding.bottom;
+      final dark = t.isDark;
+      final row = Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Row(
+          children: List.generate(_items.length, (i) => _tab(context, i, fontSize: 10)),
+        ),
+      );
+      Widget inner = row;
+      if (AppEffects.glassBlurEnabled) {
+        inner = ClipRRect(
+          borderRadius: BorderRadius.circular(26),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: t.glassBlur, sigmaY: t.glassBlur),
+            child: row,
+          ),
+        );
+      }
+      return Container(
+        height: 62,
+        margin: EdgeInsets.fromLTRB(14, 0, 14, math.max(12, bottomInset + 6)),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: dark
+                ? <Color>[
+                    t.surface.withValues(alpha: 0.86),
+                    t.surface.withValues(alpha: 0.66),
+                  ]
+                : <Color>[
+                    Colors.white.withValues(alpha: 0.68),
+                    Colors.white.withValues(alpha: 0.46),
+                  ],
+          ),
+          borderRadius: BorderRadius.circular(26),
+          border: Border.all(
+            color: dark ? t.cardBorder : Colors.white.withValues(alpha: 0.84),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: dark ? const Color(0x66000000) : const Color(0x1A1F2946),
+              blurRadius: 28,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: inner,
+      );
+    }
+
+    final bottomInset = MediaQuery.of(context).padding.bottom;
+    return Container(
+      padding: EdgeInsets.only(top: 8, bottom: math.max(12, bottomInset), left: 8, right: 8),
+      decoration: BoxDecoration(
+        color: t.surface,
+        border: Border(top: BorderSide(color: t.line)),
+      ),
+      child: Row(
+        children: List.generate(_items.length, (i) => _tab(context, i, fontSize: 10.5)),
+      ),
+    );
+  }
+
+  Widget _tab(BuildContext context, int index, {required double fontSize}) {
+    final t = context.tokens;
+    final item = _items[index];
+    final active = index == currentIndex;
+    return Expanded(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => onTap(index),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 44,
+              height: 26,
+              decoration: BoxDecoration(
+                color: active
+                    ? (t.isGlass ? t.primary.withValues(alpha: 0.12) : t.soft)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Center(
+                child: AppIcon(
+                  item.icon,
+                  size: 21,
+                  color: active ? t.primary : t.ink3,
+                  strokeWidth: active ? 1.9 : 1.75,
+                ),
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              item.label,
+              style: TextStyle(
+                fontSize: fontSize,
+                fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                letterSpacing: 0.2,
+                color: active ? t.primary : t.ink3,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

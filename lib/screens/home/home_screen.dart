@@ -1,11 +1,19 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../constants/app_tokens.dart';
+import '../../constants/icons.dart';
+import '../../models/transaction.dart';
 import '../../providers/category_provider.dart';
 import '../../providers/transaction_provider.dart';
 import '../../utils/date_utils.dart' as qx;
 import '../../utils/number_utils.dart';
-import '../transaction/add_transaction_screen.dart';
+import '../../widgets/app_background.dart';
+import '../../widgets/app_icon.dart';
+import '../../widgets/app_ui.dart';
+import '../../widgets/transaction_widgets.dart';
 import '../search/search_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -16,757 +24,499 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int? _activeSlidableId;
-
-  void _setActiveSlidable(int? id) {
-    setState(() {
-      _activeSlidableId = id;
-    });
-  }
-
   @override
   void initState() {
     super.initState();
-    // 确保初始化时重置到当月
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        context.read<TransactionProvider>().setDateRangeType('month');
-      }
+      if (!mounted) return;
+      final tp = context.read<TransactionProvider>();
+      tp.loadHome();
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Chihiro'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.search),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const SearchScreen()),
-              );
-            },
+    final tp = context.watch<TransactionProvider>();
+    final cp = context.watch<CategoryProvider>();
+    final t = context.tokens;
+
+    final homeTxs = tp.homeTransactions;
+    final filteredCategoryId = tp.homeFilterCategoryId;
+    final filteredCategory = filteredCategoryId == null
+        ? null
+        : cp.getCategoryById(filteredCategoryId);
+
+    return AppPage(
+      child: Column(
+        children: [
+          AppHeader(
+            title: 'Chihiro',
+            isBrand: true,
+            actions: [
+              AppIconBtn(
+                icon: AppIcons.searchIcon,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const SearchScreen()),
+                  );
+                },
+              ),
+              AppIconBtn(
+                icon: AppIcons.filterIcon,
+                hasDot: filteredCategoryId != null,
+                onTap: () async {
+                  final all = [...cp.expenseCategories, ...cp.incomeCategories];
+                  final res = await showCategoryFilterSheet(
+                    context,
+                    categories: all,
+                    selectedCategoryId: tp.homeFilterCategoryId,
+                  );
+                  if (res == null) return;
+                  tp.setHomeFilter(res == -1 ? null : res);
+                },
+              ),
+            ],
           ),
-          IconButton(
-            icon: const Icon(Icons.filter_list_outlined),
-            onPressed: () {
-              _showFilterDialog(context);
-            },
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () => context.read<TransactionProvider>().loadHome(),
+              child: ListView(
+                padding: const EdgeInsets.only(bottom: 128),
+                children: [
+                  _HeroCard(
+                    month: tp.homeMonth,
+                    summary: tp.homeSummary,
+                  ),
+                  if (filteredCategoryId != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 2),
+                      child: Row(
+                        children: [
+                          GestureDetector(
+                            onTap: () => context
+                                .read<TransactionProvider>()
+                                .clearHomeFilter(),
+                            child: Container(
+                              height: 28,
+                              padding: const EdgeInsets.fromLTRB(11, 0, 9, 0),
+                              decoration: BoxDecoration(
+                                color: t.soft,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    filteredCategory?.name ?? '已筛选分类',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: t.primary,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    '×',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      height: 1,
+                                      color: t.primary.withValues(alpha: 0.75),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (homeTxs.isEmpty)
+                    _EmptyState(
+                      icon: AppIcons.navChart,
+                      text: filteredCategoryId != null ? '该分类下暂无流水' : '暂无记录',
+                    )
+                  else
+                    ..._buildMonthGroups(context, tp, cp),
+                ],
+              ),
+            ),
           ),
         ],
       ),
-      body: Consumer2<TransactionProvider, CategoryProvider>(
-        builder: (context, transactionProvider, categoryProvider, child) {
-          if (categoryProvider.isLoading) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          final groupedTransactions = _groupTransactionsByDate(transactionProvider.transactions);
-
-          return CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(
-                child: _buildSummaryCard(transactionProvider.summary),
-              ),
-              SliverToBoxAdapter(
-                child: _buildDateSelector(transactionProvider),
-              ),
-              if (transactionProvider.transactions.isEmpty)
-                SliverFillRemaining(
-                  child: Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.receipt_long_outlined,
-                          size: 64,
-                          color: context.tokens.ink3,
-                        ),
-                        SizedBox(height: 16),
-                        Text(
-                          '暂无记录',
-                          style: TextStyle(
-                            fontSize: 16,
-                            color: context.tokens.ink2,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              else
-                SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    final date = groupedTransactions.keys.elementAt(index);
-                    final transactions = groupedTransactions[date]!;
-                    return _buildDateGroup(date, transactions, categoryProvider, transactionProvider);
-                  },
-                  childCount: groupedTransactions.length,
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const AddTransactionScreen()),
-          );
-        },
-        child: const Icon(Icons.add),
-      ),
     );
   }
 
-  Map<DateTime, List<dynamic>> _groupTransactionsByDate(List<dynamic> transactions) {
-    Map<DateTime, List<dynamic>> grouped = {};
-    for (var transaction in transactions) {
-      final date = qx.DateUtils.parseDate(transaction.date);
-      final dateKey = DateTime(date.year, date.month, date.day);
-      if (!grouped.containsKey(dateKey)) {
-        grouped[dateKey] = [];
-      }
-      grouped[dateKey]!.add(transaction);
+  List<Widget> _buildMonthGroups(
+    BuildContext context,
+    TransactionProvider tp,
+    CategoryProvider cp,
+  ) {
+    final t = context.tokens;
+    final now = tp.homeMonth;
+    final byMonth = <String, List<Transaction>>{};
+    for (final tx in tp.homeTransactions) {
+      final d = qx.DateUtils.parseDate(tx.date);
+      final key = '${d.year}-${d.month.toString().padLeft(2, '0')}';
+      byMonth.putIfAbsent(key, () => []).add(tx);
     }
-    return grouped;
-  }
-
-  Widget _buildDateGroup(DateTime date, List<dynamic> transactions, CategoryProvider categoryProvider, TransactionProvider transactionProvider) {
-    final dailyExpense = transactions
-        .where((t) => t.type == 'expense')
-        .fold(0.0, (sum, t) => sum + t.amount);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+    final keys = byMonth.keys.toList()..sort((a, b) => b.compareTo(a));
+    final widgets = <Widget>[];
+    for (final key in keys) {
+      final list = byMonth[key]!;
+      final firstDate = qx.DateUtils.parseDate(list.first.date);
+      final isCurrentMonth = firstDate.year == now.year && firstDate.month == now.month;
+      widgets.add(
         Padding(
-          padding: const EdgeInsets.only(left: 16, right: 16, top: 8, bottom: 4),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 2),
           child: Row(
             children: [
               Text(
-                qx.DateUtils.formatDayWithWeekday(date),
+                '${firstDate.year}年${firstDate.month}月',
                 style: TextStyle(
-                  fontSize: 14,
-                  color: context.tokens.ink2,
-                  fontWeight: FontWeight.w500,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.2,
+                  color: t.ink,
                 ),
               ),
               const Spacer(),
-              if (dailyExpense > 0)
+              if (isCurrentMonth)
                 Text(
-                  '支出 ¥${NumberUtils.formatCurrency(dailyExpense)}',
+                  '本月',
                   style: TextStyle(
-                    fontSize: 13,
-                    color: context.tokens.ink2.withValues(alpha: 0.8),
-                    fontWeight: FontWeight.w500,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: t.ink3,
+                  ),
+                )
+              else
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => SearchScreen(presetMonth: firstDate),
+                      ),
+                    );
+                  },
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '更早',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: t.ink3,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      AppIcon(AppIcons.chevRight, size: 11, color: t.ink3, strokeWidth: 2),
+                    ],
                   ),
                 ),
             ],
           ),
         ),
-        ...transactions.map((transaction) {
-          final category = categoryProvider.getCategoryById(transaction.categoryId);
-          return _buildTransactionItem(transaction, category, transactionProvider);
-        }),
-        const SizedBox(height: 4),
-      ],
-    );
+      );
+
+      // 按日分组
+      final byDay = <DateTime, List<Transaction>>{};
+      for (final tx in list) {
+        final d = qx.DateUtils.parseDate(tx.date);
+        final dayKey = DateTime(d.year, d.month, d.day);
+        byDay.putIfAbsent(dayKey, () => []).add(tx);
+      }
+      final days = byDay.keys.toList()..sort((a, b) => b.compareTo(a));
+      for (final day in days) {
+        final dayTxs = byDay[day]!;
+        final dayExpense = dayTxs
+            .where((e) => e.type == 'expense')
+            .fold<double>(0, (sum, e) => sum + e.amount);
+        widgets.add(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
+            child: Row(
+              children: [
+                Text(
+                  '${day.month}月${day.day}日 ${_weekday(day)}',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: t.ink2,
+                  ),
+                ),
+                const Spacer(),
+                if (dayExpense > 0)
+                  Text(
+                    '支出 ¥${NumberUtils.formatThousands(dayExpense)}',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: t.ink3,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+        widgets.add(
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: AppCard(
+              radius: 18,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Column(
+                children: [
+                  for (var i = 0; i < dayTxs.length; i++) ...[
+                    if (i > 0) Divider(height: 1, thickness: 1, color: t.line2),
+                    TransactionRow(
+                      transaction: dayTxs[i],
+                      category: cp.getCategoryById(dayTxs[i].categoryId),
+                      onTap: () => showTransactionDetailSheet(context, dayTxs[i]),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        );
+      }
+    }
+    return widgets;
   }
 
-  Widget _buildSummaryCard(Map<String, double> summary) {
+  String _weekday(DateTime d) {
+    const names = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+    return names[d.weekday - 1];
+  }
+}
+
+class _HeroCard extends StatelessWidget {
+  final DateTime month;
+  final Map<String, double> summary;
+
+  const _HeroCard({required this.month, required this.summary});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final balance = summary['balance'] ?? 0;
+    final income = summary['income'] ?? 0;
+    final expense = summary['expense'] ?? 0;
+    final onHero = t.onHero;
+    final balanceText =
+        '${balance > 0 ? '+' : balance < 0 ? '-' : ''}¥${NumberUtils.formatThousands(balance.abs())}';
+
+    final colors = t.heroColors.length >= 2
+        ? t.heroColors
+        : <Color>[t.primary, t.deep];
+
+    final heroContent = Padding(
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 15),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -46,
+            top: -70,
+            width: 170,
+            height: 170,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    Colors.white.withValues(alpha: t.isGlass ? 0.85 : 0.22),
+                    Colors.white.withValues(alpha: 0),
+                  ],
+                  stops: const [0, 0.68],
+                ),
+              ),
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '本月结余',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.3,
+                      color: onHero.withValues(alpha: t.isGlass ? 0.75 : 0.76),
+                    ),
+                  ),
+                  Text(
+                    '${month.year}年${month.month}月',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                      color: onHero.withValues(alpha: t.isGlass ? 0.55 : 0.6),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  balanceText,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 36,
+                    height: 1.15,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.8,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    color: onHero,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 11),
+              Row(
+                children: [
+                  Expanded(
+                    child: _HeroSub(
+                      label: '收入',
+                      value: income,
+                      dotColor: t.income,
+                      valueColor: t.isGlass ? t.incomeInk : onHero,
+                    ),
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: _HeroSub(
+                      label: '支出',
+                      value: expense,
+                      dotColor: t.expense,
+                      valueColor: t.isGlass ? t.expenseInk : onHero,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    Widget inner = heroContent;
+    if (t.isGlass && AppEffects.glassBlurEnabled) {
+      inner = ClipRRect(
+        borderRadius: BorderRadius.circular(26),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: t.glassBlur, sigmaY: t.glassBlur),
+          child: heroContent,
+        ),
+      );
+    }
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      margin: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: context.tokens.heroColors.length >= 2
-              ? context.tokens.heroColors
-              : [context.tokens.primary, context.tokens.deep],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: colors,
         ),
+        borderRadius: BorderRadius.circular(26),
+        border: t.heroBorder.a > 0 ? Border.all(color: t.heroBorder) : null,
+        boxShadow: t.heroShadow,
+      ),
+      child: inner,
+    );
+  }
+}
+
+class _HeroSub extends StatelessWidget {
+  final String label;
+  final double value;
+  final Color dotColor;
+  final Color valueColor;
+
+  const _HeroSub({
+    required this.label,
+    required this.value,
+    required this.dotColor,
+    required this.valueColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final labelColor = t.isGlass ? t.ink2 : t.onHero.withValues(alpha: 0.74);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(11, 8, 11, 8),
+      decoration: BoxDecoration(
+        color: t.isGlass
+            ? Colors.white.withValues(alpha: 0.58)
+            : Colors.white.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(14),
+        border: t.isGlass
+            ? Border.all(color: Colors.white.withValues(alpha: 0.94))
+            : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            '结余',
-            style: TextStyle(
-              color: context.tokens.onHero.withValues(alpha: 0.8),
-              fontSize: 12,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '¥${NumberUtils.formatCurrency(summary['balance'] ?? 0)}',
-            style: TextStyle(
-              color: context.tokens.onHero,
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 14),
           Row(
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(Icons.arrow_downward, color: context.tokens.income, size: 14),
-                        const SizedBox(width: 4),
-                        Text(
-                          '收入',
-                          style: TextStyle(color: context.tokens.onHero.withValues(alpha: 0.8), fontSize: 11),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '¥${NumberUtils.formatCurrency(summary['income'] ?? 0)}',
-                      style: TextStyle(
-                        color: context.tokens.onHero,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
               ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Icon(Icons.arrow_upward, color: context.tokens.expense, size: 14),
-                        const SizedBox(width: 4),
-                        Text(
-                          '支出',
-                          style: TextStyle(color: context.tokens.onHero.withValues(alpha: 0.8), fontSize: 11),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '¥${NumberUtils.formatCurrency(summary['expense'] ?? 0)}',
-                      style: TextStyle(
-                        color: context.tokens.onHero,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  color: labelColor,
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 3),
+          Text(
+            '¥${NumberUtils.formatThousands(value)}',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.2,
+              fontFeatures: const [FontFeature.tabularFigures()],
+              color: valueColor,
+            ),
           ),
         ],
       ),
     );
   }
-
-  Widget _buildDateSelector(TransactionProvider provider) {
-    String title;
-    switch (provider.dateRangeType) {
-      case 'week':
-        title = '${qx.DateUtils.formatDay(provider.currentDateRange.start)} - ${qx.DateUtils.formatDay(provider.currentDateRange.end)}';
-        break;
-      case 'year':
-        title = '${provider.currentDate.year}年';
-        break;
-      case 'month':
-      default:
-        title = qx.DateUtils.formatMonth(provider.currentDate);
-        break;
-    }
-
-    return Column(
-      children: [
-        Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: GestureDetector(
-                  onTap: () => provider.setDateRangeType('week'),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    decoration: BoxDecoration(
-                      color: provider.dateRangeType == 'week' ? context.tokens.primary : Colors.transparent,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      '周',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: provider.dateRangeType == 'week' ? context.tokens.onPrimary : context.tokens.ink2,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Expanded(
-                child: GestureDetector(
-                  onTap: () => provider.setDateRangeType('month'),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    decoration: BoxDecoration(
-                      color: provider.dateRangeType == 'month' ? context.tokens.primary : Colors.transparent,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      '月',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: provider.dateRangeType == 'month' ? context.tokens.onPrimary : context.tokens.ink2,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Expanded(
-                child: GestureDetector(
-                  onTap: () => provider.setDateRangeType('year'),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    decoration: BoxDecoration(
-                      color: provider.dateRangeType == 'year' ? context.tokens.primary : Colors.transparent,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      '年',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: provider.dateRangeType == 'year' ? context.tokens.onPrimary : context.tokens.ink2,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Row(
-            children: [
-              IconButton(
-                icon: const Icon(Icons.chevron_left),
-                onPressed: () => provider.previousPeriod(),
-              ),
-              Expanded(
-                child: Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.chevron_right),
-                onPressed: () => provider.nextPeriod(),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildTransactionItem(dynamic transaction, dynamic category, TransactionProvider transactionProvider) {
-    return _SlidableTransactionItem(
-      key: ValueKey('transaction_${transaction.id}'),
-      transaction: transaction,
-      category: category,
-      isActive: _activeSlidableId == transaction.id,
-      onSlidStateChange: (isSlid) {
-        _setActiveSlidable(isSlid ? transaction.id : null);
-      },
-      onDelete: () {
-        _setActiveSlidable(null);
-        if (transaction.id != null) {
-          transactionProvider.deleteTransaction(transaction.id!);
-        }
-      },
-      onEdit: () {
-        _setActiveSlidable(null);
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => AddTransactionScreen(transaction: transaction),
-          ),
-        );
-      },
-    );
-  }
-
-  void _showFilterDialog(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      builder: (context) => const FilterDialog(),
-    );
-  }
 }
 
-class FilterDialog extends StatelessWidget {
-  const FilterDialog({super.key});
+class _EmptyState extends StatelessWidget {
+  final String icon;
+  final String text;
+
+  const _EmptyState({required this.icon, required this.text});
 
   @override
   Widget build(BuildContext context) {
-    return Consumer2<TransactionProvider, CategoryProvider>(
-      builder: (context, transactionProvider, categoryProvider, child) {
-        return Container(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                '筛选',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 20),
-              const Text('分类'),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                children: [
-                  FilterChip(
-                    label: const Text('全部'),
-                    selected: transactionProvider.selectedCategoryId == null,
-                    onSelected: (selected) {
-                      if (selected) {
-                        transactionProvider.setFilter(categoryId: null);
-                      }
-                    },
-                  ),
-                  ...categoryProvider.expenseCategories.map((category) {
-                    return FilterChip(
-                      label: Text(category.name),
-                      selected: transactionProvider.selectedCategoryId == category.id,
-                      onSelected: (selected) {
-                        if (selected) {
-                          transactionProvider.setFilter(categoryId: category.id);
-                        }
-                      },
-                    );
-                  }),
-                ],
-              ),
-              const SizedBox(height: 20),
-              ElevatedButton(
-                onPressed: () {
-                  Navigator.pop(context);
-                },
-                child: const Text('确定'),
-              ),
-              TextButton(
-                onPressed: () {
-                  transactionProvider.clearFilter();
-                  Navigator.pop(context);
-                },
-                child: const Text('重置'),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _SlidableTransactionItem extends StatefulWidget {
-  final dynamic transaction;
-  final dynamic category;
-  final bool isActive;
-  final ValueChanged<bool> onSlidStateChange;
-  final VoidCallback onDelete;
-  final VoidCallback onEdit;
-
-  const _SlidableTransactionItem({
-    super.key,
-    required this.transaction,
-    required this.category,
-    required this.isActive,
-    required this.onSlidStateChange,
-    required this.onDelete,
-    required this.onEdit,
-  });
-
-  @override
-  State<_SlidableTransactionItem> createState() => _SlidableTransactionItemState();
-}
-
-class _SlidableTransactionItemState extends State<_SlidableTransactionItem> with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<Offset> _slideAnimation;
-  bool _isSlid = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      duration: const Duration(milliseconds: 200),
-      vsync: this,
-    );
-    _slideAnimation = Tween<Offset>(
-      begin: Offset.zero,
-      end: const Offset(-0.25, 0.0),
-    ).animate(CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeInOut,
-    ));
-    if (widget.isActive && !_isSlid) {
-      _isSlid = true;
-      _controller.forward();
-    }
-  }
-
-  @override
-  void didUpdateWidget(_SlidableTransactionItem oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.transaction.id != widget.transaction.id) {
-      if (_isSlid) {
-        _isSlid = false;
-        _controller.value = 0.0;
-      }
-    }
-    if (oldWidget.isActive != widget.isActive) {
-      if (widget.isActive && !_isSlid) {
-        setState(() {
-          _isSlid = true;
-          _controller.forward();
-        });
-      } else if (!widget.isActive && _isSlid) {
-        setState(() {
-          _isSlid = false;
-          _controller.reverse();
-        });
-      }
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _toggleSlide() {
-    setState(() {
-      _isSlid = !_isSlid;
-      if (_isSlid) {
-        _controller.forward();
-      } else {
-        _controller.reverse();
-      }
-      widget.onSlidStateChange(_isSlid);
-    });
-  }
-
-  void _closeSlide() {
-    if (_isSlid) {
-      setState(() {
-        _isSlid = false;
-        _controller.reverse();
-        widget.onSlidStateChange(false);
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isIncome = widget.transaction.type == 'income';
-    return GestureDetector(
-      onTap: () {
-        if (_isSlid) {
-          _closeSlide();
-        } else {
-          widget.onEdit();
-        }
-      },
-      onHorizontalDragEnd: (details) {
-        if (details.primaryVelocity != null) {
-          if (details.primaryVelocity! < 0 && !_isSlid) {
-            _toggleSlide();
-          } else if (details.primaryVelocity! > 0 && _isSlid) {
-            _closeSlide();
-          }
-        }
-      },
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () {
-                        if (_isSlid) {
-                          widget.onEdit();
-                        }
-                      },
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: context.tokens.primary,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Padding(
-                            padding: EdgeInsets.only(left: 20),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.edit, color: context.tokens.onPrimary, size: 28),
-                                SizedBox(height: 4),
-                                Text(
-                                  '编辑',
-                                  style: TextStyle(color: context.tokens.onPrimary, fontSize: 12),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () {
-                        if (_isSlid) {
-                          widget.onDelete();
-                        }
-                      },
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: context.tokens.error,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: Padding(
-                            padding: EdgeInsets.only(right: 20),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.delete, color: Colors.white, size: 28),
-                                SizedBox(height: 4),
-                                Text(
-                                  '删除',
-                                  style: TextStyle(color: context.tokens.onHero, fontSize: 12),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            SlideTransition(
-              position: _slideAnimation,
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: widget.category != null
-                            ? Color(int.parse('0xFF${widget.category.color.replaceFirst('#', '')}')).withValues(alpha: 0.1)
-                            : context.tokens.line2,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Center(
-                        child: Text(
-                          widget.category?.icon ?? '📦',
-                          style: const TextStyle(fontSize: 24),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            widget.category?.name ?? '未分类',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w500,
-                              color: Theme.of(context).colorScheme.onSurface,
-                            ),
-                          ),
-                          if (widget.transaction.categoryNote?.isNotEmpty == true || widget.transaction.note?.isNotEmpty == true)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 4),
-                              child: Text(
-                                [widget.transaction.categoryNote, widget.transaction.note]
-                                    .where((e) => e?.isNotEmpty == true)
-                                    .join(' · '),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: context.tokens.ink2,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    Text(
-                      '${isIncome ? '+' : '-'}¥${NumberUtils.formatCurrency(widget.transaction.amount)}',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                        color: isIncome ? context.tokens.income : context.tokens.expense,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
+    final t = context.tokens;
+    return Padding(
+      padding: const EdgeInsets.only(top: 110),
+      child: Column(
+        children: [
+          AppIcon(icon, size: 54, color: t.ink3),
+          const SizedBox(height: 14),
+          Text(text, style: TextStyle(fontSize: 14, color: t.ink2)),
+        ],
       ),
     );
   }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../constants/app_tokens.dart';
+import '../../constants/icons.dart';
+import '../../widgets/app_ui.dart';
 
 // ============== 版本更新说明数据 ==============
 class ChangelogEntry {
@@ -141,34 +143,44 @@ class ChangelogScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        elevation: 0,
-        title: Text(
-          '更新说明',
-          style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 18, fontWeight: FontWeight.bold),
-        ),
-        centerTitle: true,
-      ),
-      body: ListView.separated(
-        padding: const EdgeInsets.all(16),
-        itemCount: changelog.length,
-        separatorBuilder: (context, index) => const SizedBox(height: 16),
-        itemBuilder: (context, index) {
-          final entry = changelog[index];
-          return _buildVersionCard(context, entry);
-        },
+    final t = context.tokens;
+    return AppPage(
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+            child: Row(
+              children: [
+                AppIconBtn(icon: AppIcons.chevLeft, onTap: () => Navigator.pop(context)),
+                const SizedBox(width: 10),
+                Text(
+                  '更新说明',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.4,
+                    color: t.ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView.separated(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+              itemCount: changelog.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              itemBuilder: (context, index) => _buildVersionCard(context, changelog[index]),
+            ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildVersionCard(BuildContext context, ChangelogEntry entry) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        border: Border.all(color: context.tokens.ink2),
-        borderRadius: BorderRadius.circular(12),
-      ),
+    return AppCard(
+      radius: 20,
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

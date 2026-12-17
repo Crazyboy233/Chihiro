@@ -81,29 +81,36 @@ class DatabaseService {
     final List<Map<String, dynamic>> maps = await db.rawQuery('''
       SELECT t.* FROM transactions t
       LEFT JOIN categories c ON t.category_id = c.id
-      WHERE c.name LIKE ? OR t.category_note LIKE ? OR t.note LIKE ?
+      WHERE c.name LIKE ? OR t.category_note LIKE ? OR t.note LIKE ? OR CAST(t.amount AS TEXT) LIKE ?
       ORDER BY t.date DESC, t.created_at DESC
-    ''', [pattern, pattern, pattern]);
+    ''', [pattern, pattern, pattern, pattern]);
 
     return List.generate(maps.length, (i) => Transaction.fromMap(maps[i]));
   }
 
-  Future<Map<String, double>> getSummaryByDateRange(DateTime startDate, DateTime endDate) async {
+  Future<Map<String, double>> getSummaryByDateRange(
+    DateTime startDate,
+    DateTime endDate, {
+    int? categoryId,
+  }) async {
     final db = await DBHelper.instance.database;
     final startStr = startDate.toIso8601String().split('T')[0];
     final endStr = endDate.toIso8601String().split('T')[0];
+    final catCond = categoryId != null ? ' AND category_id = ?' : '';
+    final incomeArgs = ['income', startStr, endStr, if (categoryId != null) categoryId];
+    final expenseArgs = ['expense', startStr, endStr, if (categoryId != null) categoryId];
 
     final incomeResult = await db.rawQuery('''
       SELECT COALESCE(SUM(amount), 0) as total 
       FROM transactions 
-      WHERE type = ? AND date BETWEEN ? AND ?
-    ''', ['income', startStr, endStr]);
+      WHERE type = ? AND date BETWEEN ? AND ?$catCond
+    ''', incomeArgs);
 
     final expenseResult = await db.rawQuery('''
       SELECT COALESCE(SUM(amount), 0) as total 
       FROM transactions 
-      WHERE type = ? AND date BETWEEN ? AND ?
-    ''', ['expense', startStr, endStr]);
+      WHERE type = ? AND date BETWEEN ? AND ?$catCond
+    ''', expenseArgs);
 
     final income = (incomeResult.first['total'] as num?)?.toDouble() ?? 0.0;
     final expense = (expenseResult.first['total'] as num?)?.toDouble() ?? 0.0;

@@ -9,6 +9,7 @@ import '../../services/database_service.dart';
 import '../../utils/date_utils.dart' as qx;
 import '../../utils/number_utils.dart';
 import '../../widgets/app_background.dart';
+import '../../widgets/app_ui.dart';
 
 class AppearanceScreen extends StatefulWidget {
   const AppearanceScreen({super.key});
@@ -128,22 +129,20 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
 
   Widget _buildTopBar(BuildContext context, AppTokens t) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
       child: Row(
         children: [
-          _CircleButton(
-            icon: Icons.arrow_back,
-            onTap: () => Navigator.of(context).maybePop(),
-          ),
-          const Expanded(
-            child: Center(
-              child: Text(
-                '外观',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-              ),
+          AppXButton(onTap: () => Navigator.of(context).maybePop()),
+          const SizedBox(width: 10),
+          Text(
+            '外观',
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.4,
+              color: t.ink,
             ),
           ),
-          const SizedBox(width: 42),
         ],
       ),
     );
@@ -288,38 +287,6 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _CircleButton extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback onTap;
-
-  const _CircleButton({required this.icon, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const CircleBorder(),
-        child: Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: t.xbtnBg,
-            shape: BoxShape.circle,
-            border: t.xbtnBorder.a > 0
-                ? Border.all(color: t.xbtnBorder, width: 1)
-                : null,
-            boxShadow: t.isGlass ? t.xbtnShadow : null,
-          ),
-          child: Icon(icon, size: 20, color: t.ink),
-        ),
-      ),
     );
   }
 }

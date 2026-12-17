@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../constants/app_tokens.dart';
+import '../../constants/icons.dart';
+import '../../widgets/app_icon.dart';
+import '../../widgets/app_ui.dart';
 import '../../utils/data_backup.dart';
 import '../../providers/account_provider.dart';
 import '../../providers/book_provider.dart';
@@ -59,10 +62,10 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
     setState(() => _isLoading = true);
     try {
       final path = await DataBackup.exportBook(currentBook.id, currentBook.name);
-      if (mounted) _showMsg('✅ 导出成功！\n$path');
+      if (mounted) _showMsg('导出成功！\n$path');
       await _loadBackupPath();
     } catch (e) {
-      if (mounted) _showMsg('❌ 导出失败: $e');
+      if (mounted) _showMsg('导出失败: $e');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -97,10 +100,10 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
       final path = await DataBackup.exportAccount(
         accountName: account.username, accountId: account.id, bookMetas: bookMetas,
       );
-      if (mounted) _showMsg('✅ 导出成功！\n$path');
+      if (mounted) _showMsg('导出成功！\n$path');
       await _loadBackupPath();
     } catch (e) {
-      if (mounted) _showMsg('❌ 导出失败: $e');
+      if (mounted) _showMsg('导出失败: $e');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -177,7 +180,7 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
     await context.read<CategoryProvider>().loadCategories();
     await context.read<TransactionProvider>().loadTransactions();
     if (mounted) await context.read<HabitProvider>().loadGoals();
-    if (mounted) _showMsg('✅ 导入成功！\n$result');
+    if (mounted) _showMsg('导入成功！\n$result');
   }
 
   // ========== 从手机选择文件导入 ==========
@@ -198,7 +201,7 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
       await _checkAndImport(selected);
       if (mounted) await _loadBackupPath();
     } catch (e) {
-      if (mounted) _showMsg('❌ 导入失败: $e');
+      if (mounted) _showMsg('导入失败: $e');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -247,7 +250,7 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
       await _checkAndImport(selected);
       if (mounted) await _loadBackupPath();
     } catch (e) {
-      if (mounted) _showMsg('❌ 导入失败: $e');
+      if (mounted) _showMsg('导入失败: $e');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -288,7 +291,7 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
       await _checkAndImport(selected);
       if (mounted) await _loadBackupPath();
     } catch (e) {
-      if (mounted) _showMsg('❌ 导入失败: $e');
+      if (mounted) _showMsg('导入失败: $e');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -297,102 +300,240 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
   // ============================================================
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
     final bp = context.watch<BookProvider>();
     final ap = context.watch<AccountProvider>();
 
-    return Scaffold(
-      appBar: AppBar(
-        elevation: 0,
-        leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.pop(context)),
-        title: Text('数据管理', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 18, fontWeight: FontWeight.bold)),
-        centerTitle: true,
-      ),
-      body: _isLoading
-          ? const Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [CircularProgressIndicator(), SizedBox(height: 12), Text('正在处理，请稍候...')]))
-          : ListView(padding: const EdgeInsets.all(16), children: [
-              _buildSectionTitle('📦 导出'), const SizedBox(height: 8),
-              _buildCard(child: Column(children: [
-                _buildListTile(Icons.file_upload, '导出当前账本',
-                    bp.currentBook != null ? '导出「${bp.currentBook!.name}」的数据' : '导出当前账本数据', _exportBook),
-                const Divider(height: 1),
-                _buildListTile(Icons.cloud_upload, '导出整个账号',
-                    ap.currentAccount != null ? '导出「${ap.currentAccount!.username}」下全部 ${bp.books.length} 个账本' : '导出所有账本数据', _exportAccount),
-              ])),
-              const SizedBox(height: 16),
-              _buildSectionTitle('📥 导入'), const SizedBox(height: 8),
-              _buildCard(child: Column(children: [
-                _buildListTile(Icons.folder_open, '从手机选择文件导入', '自动识别账本/账号备份（推荐）', _doImportFromPicker, highlight: true),
-                const Divider(height: 1),
-                _buildListTile(Icons.file_download, '从备份目录选择', '扫描当前备份目录下的文件', _showBackupListAndImport),
-                const Divider(height: 1),
-                _buildListTile(Icons.edit_note, '手动输入路径导入', '已知文件完整路径时使用', _doImportFromPath),
-              ])),
-              const SizedBox(height: 16),
-              _buildSectionTitle('📁 备份文件位置'), const SizedBox(height: 8),
-              _buildCard(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('文件保存在公共 Download 目录下，在文件管理器中直接可见：', style: TextStyle(fontSize: 13, color: context.tokens.ink2)),
-                const SizedBox(height: 10),
-                Container(
-                  width: double.infinity, padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: context.tokens.ink2.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8), border: Border.all(color: context.tokens.ink2)),
-                  child: Row(children: [
-                    Expanded(child: Text(_backupPath ?? '/storage/emulated/0/Download/ChihiroBackup', style: const TextStyle(fontSize: 13, fontFamily: 'monospace'))),
-                    IconButton(icon: Icon(Icons.copy, color: Theme.of(context).colorScheme.onSurface, size: 20), onPressed: () async {
-                      final path = _backupPath ?? await DataBackup.getBackupDirectoryPath();
-                      await Clipboard.setData(ClipboardData(text: path));
-                      if (mounted) _showMsg('✅ 路径已复制');
-                    }),
-                  ]),
+    return AppPage(
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+            child: Row(
+              children: [
+                AppIconBtn(icon: AppIcons.chevLeft, onTap: () => Navigator.pop(context)),
+                const SizedBox(width: 10),
+                Text(
+                  '数据管理',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.4,
+                    color: t.ink,
+                  ),
                 ),
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(color: context.tokens.error.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(8)),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              ],
+            ),
+          ),
+          Expanded(
+            child: _isLoading
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        CircularProgressIndicator(color: t.primary),
+                        const SizedBox(height: 12),
+                        Text('正在处理，请稍候...', style: TextStyle(color: t.ink2)),
+                      ],
+                    ),
+                  )
+                : ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
                     children: [
-                      const Text('⚠️ ', style: TextStyle(fontSize: 13)),
-                      Expanded(
-                        child: Text(
-                          '请勿修改导出文件的文件名，否则导入时将无法通过账本名判断是否为当前账本的备份。',
-                          style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurface, height: 1.5),
+                      const AppSectionLabel('导出', padding: EdgeInsets.fromLTRB(6, 0, 6, 6)),
+                      AppCard(
+                        radius: 20,
+                        padding: const EdgeInsets.symmetric(horizontal: 13),
+                        child: Column(
+                          children: [
+                            _buildListTile(
+                              AppIcons.db,
+                              '导出当前账本',
+                              bp.currentBook != null
+                                  ? '导出「${bp.currentBook!.name}」的数据'
+                                  : '导出当前账本数据',
+                              _exportBook,
+                            ),
+                            Divider(height: 1, thickness: 1, color: t.line2),
+                            _buildListTile(
+                              AppIcons.navUser,
+                              '导出整个账号',
+                              ap.currentAccount != null
+                                  ? '导出「${ap.currentAccount!.username}」下全部 ${bp.books.length} 个账本'
+                                  : '导出所有账本数据',
+                              _exportAccount,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      const AppSectionLabel('导入', padding: EdgeInsets.fromLTRB(6, 0, 6, 6)),
+                      AppCard(
+                        radius: 20,
+                        padding: const EdgeInsets.symmetric(horizontal: 13),
+                        child: Column(
+                          children: [
+                            _buildListTile(
+                              AppIcons.doc,
+                              '从手机选择文件导入',
+                              '自动识别账本 / 账号备份（推荐）',
+                              _doImportFromPicker,
+                              highlight: true,
+                            ),
+                            Divider(height: 1, thickness: 1, color: t.line2),
+                            _buildListTile(
+                              AppIcons.book,
+                              '从备份目录选择',
+                              '扫描当前备份目录下的文件',
+                              _showBackupListAndImport,
+                            ),
+                            Divider(height: 1, thickness: 1, color: t.line2),
+                            _buildListTile(
+                              AppIcons.pen,
+                              '手动输入路径导入',
+                              '已知文件完整路径时使用',
+                              _doImportFromPath,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      const AppSectionLabel('备份文件位置', padding: EdgeInsets.fromLTRB(6, 0, 6, 6)),
+                      AppCard(
+                        radius: 20,
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '文件保存在公共 Download 目录下，在文件管理器中直接可见：',
+                              style: TextStyle(fontSize: 13, color: t.ink2, height: 1.5),
+                            ),
+                            const SizedBox(height: 10),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: t.surface2,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: t.line),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      _backupPath ?? '/storage/emulated/0/Download/ChihiroBackup',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontFamily: 'monospace',
+                                        color: t.ink,
+                                      ),
+                                    ),
+                                  ),
+                                  GestureDetector(
+                                    onTap: () async {
+                                      final path = _backupPath ??
+                                          await DataBackup.getBackupDirectoryPath();
+                                      await Clipboard.setData(ClipboardData(text: path));
+                                      if (mounted) _showMsg('路径已复制');
+                                    },
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(4),
+                                      child: AppIcon(AppIcons.doc, size: 17, color: t.ink2),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Container(
+                              padding: const EdgeInsets.all(11),
+                              decoration: BoxDecoration(
+                                color: t.expenseSoft,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                '请勿修改导出文件的文件名，否则导入时将无法通过账本名判断是否为当前账本的备份。',
+                                style: TextStyle(fontSize: 12, color: t.expenseInk, height: 1.5),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.all(11),
+                              decoration: BoxDecoration(
+                                color: t.soft,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                '换机提示：在旧手机上导出备份 → 通过微信 / QQ / 蓝牙等把文件发送到新手机 → 新手机安装 Chihiro → 在新手机上点「从手机选择文件导入」即可。',
+                                style: TextStyle(fontSize: 12, color: t.deep, height: 1.5),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(color: context.tokens.warning.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
-                  child: Text('💡 换机提示：在旧手机上导出备份 → 通过微信/QQ/蓝牙等把文件发送到新手机 → 新手机安装 Chihiro → 在新手机上点「从手机选择文件导入」即可。',
-                      style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurface, height: 1.5)),
-                ),
-              ]))),
-              const SizedBox(height: 24),
-            ]),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _buildSectionTitle(String t) => Text(t, style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onSurface));
-  Widget _buildCard({required Widget child}) => Container(decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, border: Border.all(color: context.tokens.ink2), borderRadius: BorderRadius.circular(12)), child: child);
-
-  Widget _buildListTile(IconData icon, String title, String subtitle, VoidCallback onTap, {bool highlight = false}) {
+  Widget _buildListTile(
+    String icon,
+    String title,
+    String subtitle,
+    VoidCallback onTap, {
+    bool highlight = false,
+  }) {
+    final t = context.tokens;
     return InkWell(
-      onTap: onTap, borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-        decoration: highlight ? BoxDecoration(color: context.tokens.incomeSoft, borderRadius: BorderRadius.circular(12)) : null,
-        child: Row(children: [
-          Icon(icon, size: 22, color: highlight ? context.tokens.incomeInk : Theme.of(context).colorScheme.onSurface),
-          const SizedBox(width: 12),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: highlight ? context.tokens.incomeInk : Theme.of(context).colorScheme.onSurface)),
-            const SizedBox(height: 2),
-            Text(subtitle, style: TextStyle(fontSize: 12, color: context.tokens.ink2)),
-          ])),
-          Icon(Icons.chevron_right, color: context.tokens.ink2, size: 22),
-        ]),
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 9),
+        child: Row(
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: highlight ? t.incomeSoft : t.soft,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Center(
+                child: AppIcon(
+                  icon,
+                  size: 17,
+                  color: highlight ? t.incomeInk : t.primary,
+                ),
+              ),
+            ),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: highlight ? t.incomeInk : t.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    subtitle,
+                    style: TextStyle(fontSize: 11.5, color: t.ink3),
+                  ),
+                ],
+              ),
+            ),
+            AppIcon(AppIcons.chevRight, size: 15, color: t.ink3, strokeWidth: 2),
+          ],
+        ),
       ),
     );
   }

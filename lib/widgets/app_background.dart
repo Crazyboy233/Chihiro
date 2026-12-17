@@ -137,7 +137,7 @@ class AppCardSurface extends StatelessWidget {
     Widget content = Container(
       decoration: BoxDecoration(
         color: t.isGlass && !useBlur
-            ? (t.isDark ? t.surface : const Color(0xE0FFFFFF))
+            ? (t.isDark ? t.surface : Colors.white.withValues(alpha: 0.88))
             : (t.isGlass && t.cardGradient.isEmpty ? t.surface : t.cardColor),
         gradient: useBlur && t.isGlass && t.cardGradient.isNotEmpty
             ? LinearGradient(

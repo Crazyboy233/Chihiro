@@ -1,443 +1,400 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../constants/app_tokens.dart';
+import '../../constants/icons.dart';
 import '../../models/transaction.dart';
 import '../../providers/category_provider.dart';
 import '../../services/database_service.dart';
 import '../../utils/date_utils.dart' as qx;
-import '../../utils/number_utils.dart';
-import '../transaction/add_transaction_screen.dart';
+import '../../widgets/app_background.dart';
+import '../../widgets/app_icon.dart';
+import '../../widgets/app_ui.dart';
+import '../../widgets/transaction_widgets.dart';
 
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key});
+  /// 首页「更早 ›」进入时预选的月份
+  final DateTime? presetMonth;
+
+  const SearchScreen({super.key, this.presetMonth});
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
 }
 
 class _SearchScreenState extends State<SearchScreen> {
-  final TextEditingController _searchController = TextEditingController();
-  final FocusNode _focusNode = FocusNode();
+  final _controller = TextEditingController();
   Timer? _debounce;
   List<Transaction> _results = [];
   bool _isLoading = false;
-  bool _hasSearched = false;
+  DateTime? _selectedMonth;
 
   @override
   void initState() {
     super.initState();
-    _focusNode.requestFocus();
-    _searchController.addListener(_onSearchChanged);
+    if (widget.presetMonth != null) {
+      _selectedMonth = DateTime(widget.presetMonth!.year, widget.presetMonth!.month, 1);
+    }
+    _controller.addListener(_onChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _search());
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
-    _searchController.removeListener(_onSearchChanged);
-    _searchController.dispose();
-    _focusNode.dispose();
+    _controller.removeListener(_onChanged);
+    _controller.dispose();
     super.dispose();
   }
 
-  void _onSearchChanged() {
+  void _onChanged() {
     _debounce?.cancel();
-    final keyword = _searchController.text.trim();
-    if (keyword.isEmpty) {
-      setState(() {
-        _results = [];
-        _hasSearched = false;
-        _isLoading = false;
-      });
-      return;
-    }
-    setState(() => _isLoading = true);
-    _debounce = Timer(const Duration(milliseconds: 400), () {
-      _performSearch(keyword);
-    });
+    if (mounted) setState(() {});
+    _debounce = Timer(const Duration(milliseconds: 300), _search);
   }
 
-  Future<void> _performSearch(String keyword) async {
-    try {
-      final results = await DatabaseService.instance.searchTransactions(keyword);
+  Future<void> _search() async {
+    final keyword = _controller.text.trim();
+    if (keyword.isEmpty && _selectedMonth == null) {
       if (mounted) {
         setState(() {
-          _results = results;
+          _results = [];
           _isLoading = false;
-          _hasSearched = true;
         });
       }
-    } catch (e) {
+      return;
+    }
+    if (mounted) setState(() => _isLoading = true);
+    try {
+      List<Transaction> list;
+      if (keyword.isNotEmpty) {
+        list = await DatabaseService.instance.searchTransactions(keyword);
+      } else {
+        final m = _selectedMonth!;
+        list = await DatabaseService.instance.getTransactions(
+          startDate: DateTime(m.year, m.month, 1),
+          endDate: DateTime(m.year, m.month + 1, 0, 23, 59, 59),
+        );
+      }
       if (mounted) {
-        setState(() => _isLoading = false);
+        setState(() {
+          _results = list;
+          _isLoading = false;
+        });
       }
+    } catch (_) {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  void _clearSearch() {
-    _searchController.clear();
-    setState(() {
-      _results = [];
-      _hasSearched = false;
-    });
+  List<DateTime> _months() {
+    final now = qx.DateUtils.getBeijingTime();
+    final list = <DateTime>[];
+    for (var i = 0; i < 12; i++) {
+      list.add(DateTime(now.year, now.month - i, 1));
+    }
+    if (_selectedMonth != null && !list.any((m) => _sameMonth(m, _selectedMonth!))) {
+      list.add(_selectedMonth!);
+      list.sort((a, b) => b.compareTo(a));
+    }
+    return list;
   }
 
-  /// 按日期分组
-  Map<DateTime, List<Transaction>> _groupTransactionsByDate(List<Transaction> transactions) {
-    Map<DateTime, List<Transaction>> grouped = {};
-    for (var transaction in transactions) {
-      final date = qx.DateUtils.parseDate(transaction.date);
-      final dateKey = DateTime(date.year, date.month, date.day);
-      if (!grouped.containsKey(dateKey)) {
-        grouped[dateKey] = [];
-      }
-      grouped[dateKey]!.add(transaction);
-    }
-    return grouped;
+  bool _sameMonth(DateTime a, DateTime b) => a.year == b.year && a.month == b.month;
+
+  List<Transaction> get _filtered {
+    if (_selectedMonth == null) return _results;
+    return _results.where((tx) {
+      final d = qx.DateUtils.parseDate(tx.date);
+      return _sameMonth(d, _selectedMonth!);
+    }).toList();
   }
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
+    final cp = context.watch<CategoryProvider>();
+    final filtered = _filtered;
+    final keyword = _controller.text.trim();
+    final showHint = keyword.isEmpty && _selectedMonth == null;
+
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.pop(context),
-        ),
-        titleSpacing: 0,
-        title: _buildSearchField(),
-        actions: [
-          if (_searchController.text.isNotEmpty)
-            IconButton(
-              icon: const Icon(Icons.close),
-              onPressed: _clearSearch,
-            ),
-        ],
-      ),
-      body: Consumer<CategoryProvider>(
-        builder: (context, categoryProvider, child) {
-          if (_isLoading) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          if (!_hasSearched) {
-            return _buildInitialHint();
-          }
-
-          if (_results.isEmpty) {
-            return _buildEmptyResults();
-          }
-
-          final grouped = _groupTransactionsByDate(_results);
-          final totalExpense = _results
-              .where((t) => t.type == 'expense')
-              .fold(0.0, (sum, t) => sum + t.amount);
-          final totalIncome = _results
-              .where((t) => t.type == 'income')
-              .fold(0.0, (sum, t) => sum + t.amount);
-
-          return CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(
-                child: _buildSummaryBar(_results.length, totalIncome, totalExpense),
-              ),
-              SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    final date = grouped.keys.elementAt(index);
-                    final transactions = grouped[date]!;
-                    return _buildDateGroup(date, transactions, categoryProvider);
-                  },
-                  childCount: grouped.length,
+      backgroundColor: Colors.transparent,
+      body: AppBackground(
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 6, 20, 12),
+                child: Row(
+                  children: [
+                    AppIconBtn(
+                      icon: AppIcons.chevLeft,
+                      onTap: () => Navigator.pop(context),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Container(
+                        height: 40,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: t.isGlass ? t.xbtnBg : t.surface,
+                          borderRadius: BorderRadius.circular(14),
+                          border: !t.isGlass && t.cardBorder.a > 0
+                              ? Border.all(color: t.cardBorder)
+                              : null,
+                          boxShadow: t.isGlass ? t.xbtnShadow : t.shadowCard,
+                        ),
+                        child: Row(
+                          children: [
+                            AppIcon(AppIcons.searchIcon, size: 17, color: t.ink3),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: TextField(
+                                controller: _controller,
+                                autofocus: widget.presetMonth == null,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: t.ink,
+                                ),
+                                decoration: InputDecoration(
+                                  isDense: true,
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  disabledBorder: InputBorder.none,
+                                  filled: false,
+                                  contentPadding: EdgeInsets.zero,
+                                  hintText: '搜索分类 / 备注 / 金额',
+                                  hintStyle: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w500,
+                                    color: t.ink3,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (_controller.text.isNotEmpty)
+                              GestureDetector(
+                                onTap: () => _controller.clear(),
+                                child: AppIcon(AppIcons.x, size: 15, color: t.ink3),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
+              SizedBox(
+                height: 34,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  children: [
+                    _monthChip(context, '全部', _selectedMonth == null, () {
+                      setState(() => _selectedMonth = null);
+                      _search();
+                    }),
+                    ..._months().map((m) {
+                      return _monthChip(
+                        context,
+                        '${m.year}年${m.month}月',
+                        _selectedMonth != null && _sameMonth(_selectedMonth!, m),
+                        () {
+                          setState(() => _selectedMonth = m);
+                          _search();
+                        },
+                      );
+                    }),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              if (!showHint)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 2),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      '跨月检索 · 命中 ${filtered.length} 笔 · 点任意结果可编辑',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: t.ink3,
+                      ),
+                    ),
+                  ),
+                ),
+              Expanded(
+                child: _isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : showHint
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.only(bottom: 80),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  AppIcon(AppIcons.searchIcon, size: 46, color: t.ink3),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    '输入关键字搜索全部历史记录',
+                                    style: TextStyle(fontSize: 13.5, color: t.ink2),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                        : filtered.isEmpty
+                            ? Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.only(bottom: 80),
+                                  child: Text(
+                                    '没有找到相关记录',
+                                    style: TextStyle(fontSize: 13.5, color: t.ink2),
+                                  ),
+                                ),
+                              )
+                            : ListView(
+                                padding: const EdgeInsets.fromLTRB(16, 2, 16, 40),
+                                children: _buildGroups(context, filtered, cp),
+                              ),
+              ),
             ],
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildSearchField() {
-    return Container(
-      height: 40,
-      margin: const EdgeInsets.only(right: 8),
-      decoration: BoxDecoration(
-        color: Theme.of(context).brightness == Brightness.dark
-            ? context.tokens.line2
-            : context.tokens.line2,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: TextField(
-        controller: _searchController,
-        focusNode: _focusNode,
-        textInputAction: TextInputAction.search,
-        onSubmitted: (value) {
-          _debounce?.cancel();
-          final keyword = value.trim();
-          if (keyword.isNotEmpty) {
-            setState(() => _isLoading = true);
-            _performSearch(keyword);
-          }
-        },
-        style: TextStyle(
-          fontSize: 15,
-          color: context.tokens.ink,
-        ),
-        decoration: InputDecoration(
-          hintText: '搜索分类、分类备注、备注',
-          hintStyle: TextStyle(
-            fontSize: 14,
-            color: context.tokens.ink3,
           ),
-          prefixIcon: Icon(
-            Icons.search,
-            size: 20,
-            color: context.tokens.ink3,
-          ),
-          border: InputBorder.none,
-          contentPadding: const EdgeInsets.only(top: 8),
         ),
       ),
     );
   }
 
-  Widget _buildInitialHint() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.search,
-            size: 64,
-            color: context.tokens.ink3,
+  Widget _monthChip(BuildContext context, String label, bool on, VoidCallback onTap) {
+    final t = context.tokens;
+    return Padding(
+      padding: const EdgeInsets.only(right: 7),
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          height: 28,
+          padding: const EdgeInsets.symmetric(horizontal: 11),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: on ? t.soft : t.surface,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: on ? t.primary : t.line),
           ),
-          const SizedBox(height: 16),
-          Text(
-            '输入关键字搜索记账记录',
+          child: Text(
+            label,
             style: TextStyle(
-              fontSize: 15,
-              color: context.tokens.ink2,
+              fontSize: 11.5,
+              fontWeight: on ? FontWeight.w800 : FontWeight.w600,
+              color: on ? t.primary : t.ink2,
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            '支持搜索分类名称、分类备注、备注',
-            style: TextStyle(
-              fontSize: 13,
-              color: context.tokens.ink3,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildEmptyResults() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.search_off,
-            size: 64,
-            color: context.tokens.ink3,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            '未找到相关记录',
-            style: TextStyle(
-              fontSize: 15,
-              color: context.tokens.ink2,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            '试试其他关键字',
-            style: TextStyle(
-              fontSize: 13,
-              color: context.tokens.ink3,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSummaryBar(int count, double income, double expense) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          Text(
-            '共 $count 条记录',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: context.tokens.ink2,
-            ),
-          ),
-          const Spacer(),
-          if (income > 0) ...[
-            Icon(Icons.arrow_downward, color: context.tokens.income, size: 14),
-            const SizedBox(width: 4),
-            Text(
-              '¥${NumberUtils.formatCurrency(income)}',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: context.tokens.income,
-              ),
-            ),
-            const SizedBox(width: 12),
-          ],
-          if (expense > 0) ...[
-            Icon(Icons.arrow_upward, color: context.tokens.expense, size: 14),
-            const SizedBox(width: 4),
-            Text(
-              '¥${NumberUtils.formatCurrency(expense)}',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: context.tokens.expense,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDateGroup(DateTime date, List<Transaction> transactions, CategoryProvider categoryProvider) {
-    final dailyExpense = transactions
-        .where((t) => t.type == 'expense')
-        .fold(0.0, (sum, t) => sum + t.amount);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+  List<Widget> _buildGroups(
+    BuildContext context,
+    List<Transaction> list,
+    CategoryProvider cp,
+  ) {
+    final t = context.tokens;
+    final now = qx.DateUtils.getBeijingTime();
+    final byMonth = <String, List<Transaction>>{};
+    for (final tx in list) {
+      final d = qx.DateUtils.parseDate(tx.date);
+      final key = '${d.year}-${d.month.toString().padLeft(2, '0')}';
+      byMonth.putIfAbsent(key, () => []).add(tx);
+    }
+    final keys = byMonth.keys.toList()..sort((a, b) => b.compareTo(a));
+    final widgets = <Widget>[];
+    for (final key in keys) {
+      final txs = byMonth[key]!;
+      final first = qx.DateUtils.parseDate(txs.first.date);
+      final isCurrent = first.year == now.year && first.month == now.month;
+      widgets.add(
         Padding(
-          padding: const EdgeInsets.only(left: 16, right: 16, top: 8, bottom: 4),
+          padding: const EdgeInsets.fromLTRB(4, 12, 4, 2),
           child: Row(
             children: [
               Text(
-                qx.DateUtils.formatDayWithWeekday(date),
+                '${first.year}年${first.month}月',
                 style: TextStyle(
-                  fontSize: 14,
-                  color: context.tokens.ink2,
-                  fontWeight: FontWeight.w500,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.2,
+                  color: t.ink,
                 ),
               ),
               const Spacer(),
-              if (dailyExpense > 0)
-                Text(
-                  '支出 ¥${NumberUtils.formatCurrency(dailyExpense)}',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: context.tokens.ink2.withValues(alpha: 0.8),
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
+              Text(
+                isCurrent ? '本月' : '更早',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: t.ink3),
+              ),
             ],
           ),
         ),
-        ...transactions.map((transaction) {
-          final category = categoryProvider.getCategoryById(transaction.categoryId);
-          return _buildTransactionItem(transaction, category);
-        }),
-        const SizedBox(height: 4),
-      ],
-    );
-  }
-
-  Widget _buildTransactionItem(Transaction transaction, dynamic category) {
-    final isIncome = transaction.type == 'income';
-    return GestureDetector(
-      onTap: () async {
-        await Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => AddTransactionScreen(transaction: transaction),
+      );
+      final byDay = <DateTime, List<Transaction>>{};
+      for (final tx in txs) {
+        final d = qx.DateUtils.parseDate(tx.date);
+        byDay.putIfAbsent(DateTime(d.year, d.month, d.day), () => []).add(tx);
+      }
+      final days = byDay.keys.toList()..sort((a, b) => b.compareTo(a));
+      for (final day in days) {
+        final dayTxs = byDay[day]!;
+        widgets.add(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 10, 4, 6),
+            child: Row(
+              children: [
+                Text(
+                  '${day.month}月${day.day}日 ${_weekday(day)}',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: t.ink2,
+                  ),
+                ),
+              ],
+            ),
           ),
         );
-        // 编辑返回后刷新搜索结果
-        if (mounted && _searchController.text.trim().isNotEmpty) {
-          _performSearch(_searchController.text.trim());
-        }
-      },
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: category != null
-                    ? Color(int.parse('0xFF${category.color.replaceFirst('#', '')}')).withValues(alpha: 0.1)
-                    : context.tokens.line2,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Center(
-                child: Text(
-                  category?.icon ?? '📦',
-                  style: const TextStyle(fontSize: 24),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    category?.name ?? '未分类',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
+        widgets.add(
+          AppCard(
+            radius: 18,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Column(
+              children: [
+                for (var i = 0; i < dayTxs.length; i++) ...[
+                  if (i > 0) Divider(height: 1, thickness: 1, color: t.line2),
+                  TransactionRow(
+                    transaction: dayTxs[i],
+                    category: cp.getCategoryById(dayTxs[i].categoryId),
+                    onTap: () async {
+                      await showTransactionDetailSheet(context, dayTxs[i]);
+                      if (mounted) _search();
+                    },
                   ),
-                  if (transaction.categoryNote?.isNotEmpty == true ||
-                      transaction.note?.isNotEmpty == true)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(
-                        [transaction.categoryNote, transaction.note]
-                            .where((e) => e?.isNotEmpty == true)
-                            .join(' · '),
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: context.tokens.ink2,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
                 ],
-              ),
+              ],
             ),
-            Text(
-              '${isIncome ? '+' : '-'}¥${NumberUtils.formatCurrency(transaction.amount)}',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: isIncome ? context.tokens.income : context.tokens.expense,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+          ),
+        );
+      }
+    }
+    return widgets;
+  }
+
+  String _weekday(DateTime d) {
+    const names = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+    return names[d.weekday - 1];
   }
 }

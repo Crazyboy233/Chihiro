@@ -14,7 +14,16 @@ class TransactionProvider extends ChangeNotifier {
   String? _searchNote;
   DateTimeRange? _customDateRange;
 
+  List<Transaction> _homeTransactions = [];
+  Map<String, double> _homeSummary = {'income': 0, 'expense': 0, 'balance': 0};
+  int? _homeFilterCategoryId;
+  DateTime _homeMonth = qx.DateUtils.getBeijingTime();
+
   int? get selectedCategoryId => _selectedCategoryId;
+  int? get homeFilterCategoryId => _homeFilterCategoryId;
+  List<Transaction> get homeTransactions => _homeTransactions;
+  Map<String, double> get homeSummary => _homeSummary;
+  DateTime get homeMonth => _homeMonth;
 
   List<Transaction> get transactions => _transactions;
   List<Transaction> get expenseTransactions => _expenseTransactions;
@@ -64,12 +73,48 @@ class TransactionProvider extends ChangeNotifier {
       _summary = await DatabaseService.instance.getSummaryByDateRange(
         range.start,
         range.end,
+        categoryId: _selectedCategoryId,
       );
     } catch (e) {
     }
 
+    await _loadHomeInternal();
     _isLoading = false;
     notifyListeners();
+  }
+
+  /// 首页：固定本月结余 + 跨月全部流水（可被首页分类筛选过滤）
+  Future<void> loadHome() async {
+    try {
+      await _loadHomeInternal();
+    } catch (_) {}
+    notifyListeners();
+  }
+
+  Future<void> _loadHomeInternal() async {
+    try {
+      final now = qx.DateUtils.getBeijingTime();
+      _homeMonth = now;
+      final monthStart = qx.DateUtils.getStartOfMonth(now);
+      final monthEnd = qx.DateUtils.getEndOfMonth(now);
+      _homeSummary = await DatabaseService.instance.getSummaryByDateRange(
+        monthStart,
+        monthEnd,
+      );
+      _homeTransactions = await DatabaseService.instance.getTransactions(
+        categoryId: _homeFilterCategoryId,
+      );
+    } catch (_) {}
+  }
+
+  void setHomeFilter(int? categoryId) {
+    _homeFilterCategoryId = categoryId;
+    loadHome();
+  }
+
+  void clearHomeFilter() {
+    _homeFilterCategoryId = null;
+    loadHome();
   }
 
   Future<void> addTransaction(Transaction transaction) async {

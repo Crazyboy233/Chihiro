@@ -1,18 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../constants/app_tokens.dart';
+import '../../constants/icons.dart';
 import '../../providers/account_provider.dart';
 import '../../providers/book_provider.dart';
 import '../../providers/category_provider.dart';
-import '../../providers/transaction_provider.dart';
 import '../../providers/habit_provider.dart';
 import '../../providers/theme_provider.dart';
+import '../../providers/transaction_provider.dart';
 import '../../utils/db_helper.dart';
-import 'data_management_screen.dart';
-import 'appearance_screen.dart';
-import 'about_screen.dart';
-import 'changelog_screen.dart';
+import '../../widgets/app_icon.dart';
+import '../../widgets/app_ui.dart';
 import '../auth/login_screen.dart';
+import 'about_screen.dart';
+import 'account_screen.dart';
+import 'appearance_screen.dart';
+import 'book_screen.dart';
+import 'changelog_screen.dart';
+import 'data_management_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -24,569 +30,470 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  // ======================== 账号 ========================
-
-  Future<void> _switchAccount(int accountId) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('切换账号'),
-        content: const Text('切换后将加载该账号下的数据。确定切换吗？'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('切换')),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-
-    final ap = context.read<AccountProvider>();
-    final bp = context.read<BookProvider>();
-    try {
-      await ap.switchAccount(accountId);
-      if (mounted) await bp.loadBooks(accountId);
-      if (mounted && bp.currentBook != null) {
-        await bp.switchBook(bp.currentBook!.id);
-      }
-      if (mounted) await DBHelper.instance.setActiveAccount(accountId);
-      if (mounted) {
-        await context.read<CategoryProvider>().loadCategories();
-        await context.read<TransactionProvider>().loadTransactions();
-        await context.read<HabitProvider>().loadGoals();
-      }
-      if (mounted) {
-        setState(() {});
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('已切换账号'), duration: Duration(seconds: 1)),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('切换失败: $e')),
-        );
-      }
-    }
-  }
-
   Future<void> _addAccount() async {
     await Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const LoginScreen()),
     );
-    if (mounted) {
-      final ap = context.read<AccountProvider>();
-      await ap.refresh();
-      if (ap.currentAccount != null) {
-        final bp = context.read<BookProvider>();
-        await bp.loadBooks(ap.currentAccount!.id);
-        if (bp.currentBook != null) {
-          await bp.switchBook(bp.currentBook!.id);
-        }
-        await DBHelper.instance.setActiveAccount(ap.currentAccount!.id);
-        await context.read<CategoryProvider>().loadCategories();
-        await context.read<TransactionProvider>().loadTransactions();
-        await context.read<HabitProvider>().loadGoals();
+    if (!mounted) return;
+    final ap = context.read<AccountProvider>();
+    await ap.refresh();
+    if (ap.currentAccount != null) {
+      final bp = context.read<BookProvider>();
+      await bp.loadBooks(ap.currentAccount!.id);
+      if (bp.currentBook != null) {
+        await bp.switchBook(bp.currentBook!.id);
       }
+      await DBHelper.instance.setActiveAccount(ap.currentAccount!.id);
+      if (!mounted) return;
+      await context.read<CategoryProvider>().loadCategories();
+      await context.read<TransactionProvider>().loadTransactions();
+      await context.read<HabitProvider>().loadGoals();
     }
   }
 
   Future<void> _changeUsername() async {
     final ap = context.read<AccountProvider>();
-    final ctrl = TextEditingController(text: ap.currentAccount?.username ?? '');
-
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('修改用户名'),
-        content: TextField(
-          controller: ctrl, autofocus: true,
-          decoration: const InputDecoration(labelText: '新用户名', border: OutlineInputBorder()),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('确认')),
-        ],
-      ),
+    final newName = await showAppInputDialog(
+      context,
+      title: '修改用户名',
+      label: '新用户名',
+      initialValue: ap.currentAccount?.username ?? '',
+      confirmLabel: '确认',
     );
-    if (confirmed != true || ctrl.text.trim().isEmpty) return;
-
+    if (newName == null || !mounted) return;
     try {
-      await ap.changeUsername(ctrl.text.trim());
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('用户名已修改')));
+      await ap.changeUsername(newName);
+      if (mounted) _toast('用户名已修改');
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${e}'.replaceFirst('Exception: ', ''))),
-        );
-      }
-    }
-  }
-
-  // ======================== 账本 ========================
-
-  Future<void> _switchBook(int bookId) async {
-    final bp = context.read<BookProvider>();
-    try {
-      await bp.switchBook(bookId);
-      await context.read<CategoryProvider>().loadCategories();
-      await context.read<TransactionProvider>().loadTransactions();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('已切换账本'), duration: Duration(seconds: 1)),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('切换失败: $e')));
-      }
+      if (mounted) _toast('$e'.replaceFirst('Exception: ', ''), error: true);
     }
   }
 
   Future<void> _createBook() async {
     final ap = context.read<AccountProvider>();
     if (ap.currentAccount == null) return;
+    final name = await showAppInputDialog(
+      context,
+      title: '新建账本',
+      label: '账本名称',
+      hint: '如：旅行记账、家庭开支...',
+      confirmLabel: '创建',
+    );
+    if (name == null || !mounted) return;
+    final bp = context.read<BookProvider>();
+    try {
+      await bp.createBook(ap.currentAccount!.id, name);
+      if (mounted) _toast('账本「$name」已创建');
+    } catch (e) {
+      if (mounted) _toast('$e', error: true);
+    }
+  }
 
-    final nameCtrl = TextEditingController();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('新建账本'),
-        content: TextField(
-          controller: nameCtrl, autofocus: true,
-          decoration: const InputDecoration(labelText: '账本名称', hintText: '如：旅行记账、家庭开支...', border: OutlineInputBorder()),
+  Future<void> _renameBook() async {
+    final bp = context.read<BookProvider>();
+    final book = bp.currentBook;
+    if (book == null) return;
+    final name = await showAppInputDialog(
+      context,
+      title: '重命名账本',
+      label: '新名称',
+      initialValue: book.name,
+      confirmLabel: '确认',
+    );
+    if (name == null || !mounted) return;
+    try {
+      await bp.renameBook(book.id, name);
+      if (mounted) _toast('已重命名');
+    } catch (e) {
+      if (mounted) _toast('$e', error: true);
+    }
+  }
+
+  Future<void> _openAccount() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const AccountScreen()),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _openBooks() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const BookScreen()),
+    );
+    if (mounted) setState(() {});
+  }
+
+  void _toast(String msg, {bool error = false}) {
+    final t = context.tokens;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(msg),
+          backgroundColor: error ? t.error : t.ink,
+          behavior: SnackBarBehavior.floating,
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('创建')),
-        ],
-      ),
-    );
-    if (confirmed != true || nameCtrl.text.trim().isEmpty) return;
-
-    final bp = context.read<BookProvider>();
-    try {
-      await bp.createBook(ap.currentAccount!.id, nameCtrl.text.trim());
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('账本「${nameCtrl.text.trim()}」已创建')));
-      }
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
-    }
+      );
   }
-
-  Future<void> _deleteBook(dynamic book) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('删除账本'),
-        content: Text('确定要删除「${book.name}」吗？\n\n该账本下的所有数据将被永久删除，无法恢复。'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('删除', style: TextStyle(color: context.tokens.error))),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-
-    final ap = context.read<AccountProvider>();
-    final bp = context.read<BookProvider>();
-    try {
-      await bp.deleteBook(book.id, ap.currentAccount!.id);
-      if (bp.currentBook != null) {
-        await bp.switchBook(bp.currentBook!.id);
-      }
-      await context.read<CategoryProvider>().loadCategories();
-      await context.read<TransactionProvider>().loadTransactions();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('「${book.name}」已删除')));
-      }
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
-    }
-  }
-
-  Future<void> _renameBook(dynamic book) async {
-    final nameCtrl = TextEditingController(text: book.name);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('重命名账本'),
-        content: TextField(
-          controller: nameCtrl, autofocus: true,
-          decoration: const InputDecoration(labelText: '新名称', border: OutlineInputBorder()),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('确认')),
-        ],
-      ),
-    );
-    if (confirmed != true || nameCtrl.text.trim().isEmpty) return;
-
-    final bp = context.read<BookProvider>();
-    try {
-      await bp.renameBook(book.id, nameCtrl.text.trim());
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('已重命名')));
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
-    }
-  }
-
-  // ======================== 外观 ========================
-
-  // ======================== 构建 ========================
 
   @override
   Widget build(BuildContext context) {
-    final accountProvider = context.watch<AccountProvider>();
-    final bookProvider = context.watch<BookProvider>();
+    final t = context.tokens;
+    final ap = context.watch<AccountProvider>();
+    final bp = context.watch<BookProvider>();
     final themeProvider = context.watch<ThemeProvider>();
-    final currentAccount = accountProvider.currentAccount;
-    final currentBook = bookProvider.currentBook;
-    final accounts = accountProvider.accounts;
-    final books = bookProvider.books;
-    final cs = Theme.of(context).colorScheme;
+    final account = ap.currentAccount;
+    final book = bp.currentBook;
+    final platformBrightness = MediaQuery.platformBrightnessOf(context);
+    final initial = (account?.username.isNotEmpty == true)
+        ? account!.username.characters.first.toUpperCase()
+        : 'C';
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          '我的',
-          style: TextStyle(color: cs.onSurface, fontSize: 18, fontWeight: FontWeight.bold),
-        ),
-        centerTitle: true,
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+    return AppPage(
+      child: Column(
         children: [
-          // ============ 外观 ============
-          _buildSectionTitle('🎨 外观'),
-          const SizedBox(height: 8),
-          _buildCard(
-            child: _buildThemeTile(themeProvider),
-          ),
-          const SizedBox(height: 20),
-
-          // ============ 账号区 ============
-          _buildSectionTitle('👤 账号'),
-          const SizedBox(height: 8),
-          _buildCard(
-            child: Column(
-              children: [
-                // 当前账号
-                if (currentAccount != null) ...[
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 44, height: 44,
-                          decoration: BoxDecoration(
-                            color: cs.primary.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(Icons.person, size: 26, color: cs.primary),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(currentAccount.username,
-                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: cs.onSurface)),
-                              const SizedBox(height: 2),
-                              Text('当前登录',
-                                  style: TextStyle(fontSize: 12, color: context.tokens.ink2)),
-                            ],
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: cs.primary.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text('当前', style: TextStyle(fontSize: 11, color: cs.primary, fontWeight: FontWeight.w600)),
-                        ),
-                      ],
-                    ),
-                  ),
-                  _buildSubTile(Icons.edit, '修改用户名', _changeUsername),
-                ],
-                // 账号列表
-                if (accounts.length > 1) ...[
-                  Divider(height: 1, indent: 16, color: context.tokens.line2),
-                  ...accounts.where((a) => currentAccount == null || a.id != currentAccount.id).map((a) =>
-                    _buildSubTileWithAction(
-                      Icons.account_circle_outlined, a.username,
-                      onTap: () => _switchAccount(a.id),
-                      actionLabel: '切换',
-                    ),
-                  ),
-                ],
-                Divider(height: 1, indent: 16, color: context.tokens.line2),
-                _buildSubTile(Icons.person_add, '添加新账号', _addAccount),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-
-          // ============ 账本区 ============
-          _buildSectionTitle('📒 当前账本'),
-          const SizedBox(height: 8),
-          _buildCard(
-            child: Column(
-              children: [
-                // 当前账本
-                if (currentBook != null) ...[
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 44, height: 44,
-                          decoration: BoxDecoration(
-                            color: cs.secondary.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(Icons.menu_book, size: 26, color: cs.secondary),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(currentBook.name,
-                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: cs.onSurface)),
-                              const SizedBox(height: 2),
-                              Text('当前使用中',
-                                  style: TextStyle(fontSize: 12, color: context.tokens.ink2)),
-                            ],
-                          ),
-                        ),
-                        TextButton.icon(
-                          onPressed: () => _renameBook(currentBook),
-                          icon: Icon(Icons.edit, size: 16, color: cs.primary),
-                          label: Text('重命名', style: TextStyle(fontSize: 13, color: cs.primary)),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-                // 其他账本
-                if (books.where((b) => currentBook == null || b.id != currentBook.id).isNotEmpty) ...[
-                  Divider(height: 1, indent: 16, color: context.tokens.line2),
-                  ...books.where((b) => currentBook == null || b.id != currentBook.id).map((b) =>
-                    _buildSubTileWithActions(
-                      Icons.menu_book_outlined, b.name,
-                      onTap: () => _switchBook(b.id),
-                      actionLabel: '切换',
-                      onDelete: () => _deleteBook(b),
-                    ),
-                  ),
-                ],
-                Divider(height: 1, indent: 16, color: context.tokens.line2),
-                _buildSubTile(Icons.add_circle_outline, '新建账本', _createBook),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-
-          // ============ 其他 ============
-          _buildSectionTitle('⚙️ 其他'),
-          const SizedBox(height: 8),
-          _buildCard(
-            child: Column(
-              children: [
-                _buildListTile(Icons.folder, '数据管理', '导出、导入、备份文件管理', () {
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => const DataManagementScreen()));
-                }),
-                Divider(height: 1, indent: 48, color: context.tokens.line2),
-                _buildListTile(Icons.article_outlined, '更新说明', '查看各版本的功能更新', () {
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => const ChangelogScreen()));
-                }),
-                Divider(height: 1, indent: 48, color: context.tokens.line2),
-                _buildListTile(Icons.info_outline, '说明', '联网情况、数据收集与安全说明', () {
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutScreen()));
-                }),
-              ],
-            ),
-          ),
-          const SizedBox(height: 28),
-          Center(
-            child: Column(
-              children: [
-                Text('Chihiro v${SettingsScreen.appVersion}',
-                    style: TextStyle(fontSize: 12, color: context.tokens.ink2)),
-                const SizedBox(height: 4),
-                Text(
-                  currentAccount != null
-                      ? '本地数据 · ${currentAccount.username}'
-                      : '本地数据',
-                  style: TextStyle(fontSize: 11, color: context.tokens.ink2),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ======================== 组件 ========================
-
-  Widget _buildSectionTitle(String title) {
-    final cs = Theme.of(context).colorScheme;
-    return Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: cs.onSurface));
-  }
-
-  Widget _buildCard({required Widget child}) {
-    final cs = Theme.of(context).colorScheme;
-    return Container(
-      decoration: BoxDecoration(
-        color: cs.surface,
-        border: Border.all(color: context.tokens.line),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: child,
-    );
-  }
-
-  Widget _buildThemeTile(ThemeProvider themeProvider) {
-    final cs = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const AppearanceScreen()),
-      ),
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-        child: Row(
-          children: [
-            Icon(Icons.palette_outlined, size: 22, color: cs.primary),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('外观', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: cs.onSurface)),
-                  const SizedBox(height: 2),
-                  Text(
-                    themeProvider.appearanceLabelFor(
-                      MediaQuery.platformBrightnessOf(context),
-                    ),
-                    style: TextStyle(fontSize: 12, color: context.tokens.ink2),
-                  ),
-                ],
-              ),
-            ),
-            Icon(Icons.chevron_right, color: context.tokens.ink3, size: 22),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildListTile(IconData icon, String title, String subtitle, VoidCallback onTap) {
-    final cs = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-        child: Row(
-          children: [
-            Icon(icon, size: 22, color: cs.onSurface),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: cs.onSurface)),
-                  const SizedBox(height: 2),
-                  Text(subtitle, style: TextStyle(fontSize: 12, color: context.tokens.ink2)),
-                ],
-              ),
-            ),
-            Icon(Icons.chevron_right, color: context.tokens.ink3, size: 22),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSubTile(IconData icon, String title, VoidCallback onTap) {
-    final cs = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-        child: Row(
-          children: [
-            Icon(icon, size: 20, color: cs.onSurface),
-            const SizedBox(width: 12),
-            Expanded(child: Text(title, style: TextStyle(fontSize: 14, color: cs.onSurface))),
-            Icon(Icons.chevron_right, color: context.tokens.ink3, size: 20),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSubTileWithAction(IconData icon, String title,
-      {required VoidCallback onTap, required String actionLabel}) {
-    final cs = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-        child: Row(
-          children: [
-            Icon(icon, size: 20, color: context.tokens.ink2),
-            const SizedBox(width: 12),
-            Expanded(child: Text(title, style: TextStyle(fontSize: 14, color: cs.onSurface))),
-            Text(actionLabel, style: TextStyle(fontSize: 12, color: cs.primary)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSubTileWithActions(IconData icon, String title,
-      {required VoidCallback onTap, required String actionLabel, required VoidCallback onDelete}) {
-    final cs = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      child: Row(
-        children: [
-          Icon(icon, size: 20, color: context.tokens.ink2),
-          const SizedBox(width: 12),
+          const AppHeader(title: '我的'),
           Expanded(
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: BorderRadius.circular(8),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(
-                  children: [
-                    Expanded(child: Text(title, style: TextStyle(fontSize: 14, color: cs.onSurface))),
-                    Text(actionLabel, style: TextStyle(fontSize: 12, color: cs.primary)),
-                  ],
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: 128),
+              children: [
+                // 资料卡
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: AppCard(
+                    radius: 22,
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    onTap: _openAccount,
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 48,
+                          height: 48,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: t.fabColors.length >= 2
+                                  ? t.fabColors
+                                  : [t.primary, t.deep],
+                            ),
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [
+                              BoxShadow(
+                                color: t.primary.withValues(alpha: 0.26),
+                                blurRadius: 16,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
+                          ),
+                          child: Text(
+                            initial,
+                            style: TextStyle(
+                              fontSize: 21,
+                              fontWeight: FontWeight.w800,
+                              color: t.onPrimary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                account?.username ?? '未登录',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 17.5,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.2,
+                                  color: t.ink,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '当前登录 · 账号管理',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: t.ink3,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: t.soft,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            '当前',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: t.deep,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
+
+                const AppSectionLabel('外观'),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 11),
+                  child: AppCard(
+                    radius: 20,
+                    padding: const EdgeInsets.symmetric(horizontal: 13),
+                    child: _mrow(
+                      context,
+                      icon: AppIcons.moon,
+                      title: '外观',
+                      sub: themeProvider.appearanceLabelFor(platformBrightness),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const AppearanceScreen()),
+                      ),
+                    ),
+                  ),
+                ),
+
+                const AppSectionLabel('账号'),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 11),
+                  child: AppCard(
+                    radius: 20,
+                    padding: const EdgeInsets.symmetric(horizontal: 13),
+                    child: Column(
+                      children: [
+                        _mrow(
+                          context,
+                          icon: AppIcons.pen,
+                          title: '修改用户名',
+                          onTap: _changeUsername,
+                        ),
+                        Divider(height: 1, thickness: 1, color: t.line2),
+                        _mrow(
+                          context,
+                          icon: AppIcons.userPlus,
+                          title: '添加新账号',
+                          onTap: _addAccount,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const AppSectionLabel('当前账本'),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 11),
+                  child: AppCard(
+                    radius: 20,
+                    padding: const EdgeInsets.symmetric(horizontal: 13),
+                    child: Column(
+                      children: [
+                        _mrow(
+                          context,
+                          icon: AppIcons.book,
+                          iconStyle: _RowIconStyle.green,
+                          title: book?.name ?? '未选择账本',
+                          sub: '当前使用中',
+                          onTap: _openBooks,
+                          trailing: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: _renameBook,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  AppIcon(AppIcons.pen, size: 13, color: t.primary),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '重命名',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: t.primary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        Divider(height: 1, thickness: 1, color: t.line2),
+                        _mrow(
+                          context,
+                          icon: AppIcons.plus,
+                          title: '新建账本',
+                          onTap: _createBook,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const AppSectionLabel('其他'),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 11),
+                  child: AppCard(
+                    radius: 20,
+                    padding: const EdgeInsets.symmetric(horizontal: 13),
+                    child: Column(
+                      children: [
+                        _mrow(
+                          context,
+                          icon: AppIcons.db,
+                          iconStyle: _RowIconStyle.warm,
+                          title: '数据管理',
+                          sub: '导出、导入、备份文件管理',
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const DataManagementScreen()),
+                          ),
+                        ),
+                        Divider(height: 1, thickness: 1, color: t.line2),
+                        _mrow(
+                          context,
+                          icon: AppIcons.doc,
+                          title: '更新说明',
+                          sub: '查看各版本的功能更新',
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const ChangelogScreen()),
+                          ),
+                        ),
+                        Divider(height: 1, thickness: 1, color: t.line2),
+                        _mrow(
+                          context,
+                          icon: AppIcons.book,
+                          title: '说明',
+                          sub: '联网情况、数据收集与安全说明',
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const AboutScreen()),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: Column(
+                    children: [
+                      Text(
+                        'Chihiro v${SettingsScreen.appVersion}',
+                        style: TextStyle(fontSize: 11.5, color: t.ink3),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        account != null ? '本地数据 · ${account.username}' : '本地数据',
+                        style: TextStyle(fontSize: 10.5, color: t.ink3),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
-          IconButton(
-            icon: Icon(Icons.delete_outline, color: context.tokens.error, size: 20),
-            onPressed: onDelete,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-          ),
         ],
+      ),
+    );
+  }
+
+  Widget _mrow(
+    BuildContext context, {
+    required String icon,
+    required String title,
+    String? sub,
+    VoidCallback? onTap,
+    Widget? trailing,
+    _RowIconStyle iconStyle = _RowIconStyle.soft,
+  }) {
+    final t = context.tokens;
+    final Color bg;
+    final Color fg;
+    switch (iconStyle) {
+      case _RowIconStyle.green:
+        bg = t.incomeSoft;
+        fg = t.incomeInk;
+        break;
+      case _RowIconStyle.warm:
+        bg = t.expenseSoft;
+        fg = t.expenseInk;
+        break;
+      case _RowIconStyle.soft:
+        bg = t.soft;
+        fg = t.primary;
+        break;
+    }
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Center(child: AppIcon(icon, size: 17, color: fg)),
+            ),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: t.ink,
+                    ),
+                  ),
+                  if (sub != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 1),
+                      child: Text(
+                        sub,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 11.5, color: t.ink3),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (trailing != null)
+              trailing
+            else
+              Padding(
+                padding: const EdgeInsets.only(left: 6),
+                child: AppIcon(AppIcons.chevRight, size: 15, color: t.ink3, strokeWidth: 2),
+              ),
+          ],
+        ),
       ),
     );
   }
 }
+
+enum _RowIconStyle { soft, green, warm }

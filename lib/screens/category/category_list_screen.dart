@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
+import '../../constants/app_tokens.dart';
+import '../../constants/icons.dart';
+import '../../widgets/app_icon.dart';
 import '../../models/category.dart';
 import '../../providers/category_provider.dart';
 
@@ -24,8 +28,8 @@ class CategoryListScreen extends StatelessWidget {
           builder: (context, provider, child) {
             return TabBarView(
               children: [
-                _buildCategoryList(provider.expenseCategories, 'expense'),
-                _buildCategoryList(provider.incomeCategories, 'income'),
+                _buildCategoryList(context, provider.expenseCategories),
+                _buildCategoryList(context, provider.incomeCategories),
               ],
             );
           },
@@ -34,7 +38,8 @@ class CategoryListScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildCategoryList(List<Category> categories, String type) {
+  Widget _buildCategoryList(BuildContext context, List<Category> categories) {
+    final t = context.tokens;
     return ListView.separated(
       padding: const EdgeInsets.all(16),
       itemCount: categories.length,
@@ -42,25 +47,27 @@ class CategoryListScreen extends StatelessWidget {
       itemBuilder: (context, index) {
         final category = categories[index];
         return Container(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            borderRadius: BorderRadius.circular(12),
+            color: t.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: t.line),
+            boxShadow: t.shadowCard,
           ),
           child: Row(
             children: [
               Container(
-                width: 48,
-                height: 48,
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: Color(int.parse('0xFF${category.color.replaceFirst('#', '')}')).withValues(alpha: 0.1),
+                  color: t.soft,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Center(
-                  child: Text(
-                    category.icon,
-                    style: const TextStyle(fontSize: 24),
-                  ),
+                child: AppIcon(
+                  AppIcons.categoryIconName(category.name),
+                  size: 20,
+                  color: t.primary,
                 ),
               ),
               const SizedBox(width: 12),
@@ -68,26 +75,12 @@ class CategoryListScreen extends StatelessWidget {
                 child: Text(
                   category.name,
                   style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                    color: Theme.of(context).colorScheme.onSurface,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    color: t.ink,
                   ),
                 ),
               ),
-              if (category.isDefault == 0) ...[
-                IconButton(
-                  icon: const Icon(Icons.edit_outlined),
-                  onPressed: () {
-                    // 编辑分类
-                  },
-                ),
-                IconButton(
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () {
-                    // 删除分类
-                  },
-                ),
-              ],
             ],
           ),
         );

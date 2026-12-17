@@ -1,17 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+
 import '../../constants/app_tokens.dart';
+import '../../constants/icons.dart';
 import '../../models/category.dart';
 import '../../models/transaction.dart';
 import '../../providers/category_provider.dart';
 import '../../providers/transaction_provider.dart';
 import '../../utils/date_utils.dart' as qx;
+import '../../widgets/app_background.dart';
+import '../../widgets/app_icon.dart';
+import '../../widgets/app_ui.dart';
 
 class AddTransactionScreen extends StatefulWidget {
   final Transaction? transaction;
 
   const AddTransactionScreen({super.key, this.transaction});
+
+  bool get isEditing => transaction != null;
 
   @override
   State<AddTransactionScreen> createState() => _AddTransactionScreenState();
@@ -29,27 +36,32 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   void initState() {
     super.initState();
     if (widget.transaction != null) {
-      // 编辑模式：初始化现有数据
-      _type = widget.transaction!.type;
-      _amountController.text = widget.transaction!.amount.toString();
-      _categoryNoteController.text = widget.transaction!.categoryNote ?? '';
-      _noteController.text = widget.transaction!.note ?? '';
-      final parts = widget.transaction!.date.split('-');
-      _selectedDate = DateTime(int.parse(parts[0]), int.parse(parts[1]), int.parse(parts[2]));
-      _selectedCategoryId = widget.transaction!.categoryId;
+      final tx = widget.transaction!;
+      _type = tx.type;
+      _amountController.text = tx.amount == tx.amount.roundToDouble()
+          ? tx.amount.toStringAsFixed(2)
+          : tx.amount.toString();
+      _categoryNoteController.text = tx.categoryNote ?? '';
+      _noteController.text = tx.note ?? '';
+      _selectedDate = qx.DateUtils.parseDate(tx.date);
+      _selectedCategoryId = tx.categoryId;
     } else {
-      // 新增模式
       _type = 'expense';
       _selectedDate = qx.DateUtils.getBeijingTime();
-      Future.microtask(() {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        final categories = context.read<CategoryProvider>().expenseCategories;
-        if (categories.isNotEmpty) {
-          setState(() {
-            _selectedCategoryId = categories.first.id;
-          });
-        }
+        _ensureSelectedCategory();
       });
+    }
+  }
+
+  void _ensureSelectedCategory() {
+    final cp = context.read<CategoryProvider>();
+    final categories = _type == 'income' ? cp.incomeCategories : cp.expenseCategories;
+    if (categories.isEmpty) return;
+    if (_selectedCategoryId == null ||
+        !categories.any((c) => c.id == _selectedCategoryId)) {
+      setState(() => _selectedCategoryId = categories.first.id);
     }
   }
 
@@ -63,224 +75,349 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.transaction != null ? '编辑账单' : '记一笔'),
-        leading: IconButton(
-          icon: const Icon(Icons.close),
-          onPressed: () => Navigator.pop(context),
-        ),
-      ),
-      body: GestureDetector(
-        onTap: () {
-          ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        },
-        child: Consumer<CategoryProvider>(
-          builder: (context, categoryProvider, child) {
-            final categories = _type == 'income'
-                ? categoryProvider.incomeCategories
-                : categoryProvider.expenseCategories;
-
-
-            if (categoryProvider.isLoading) {
-              return const Center(child: CircularProgressIndicator());
-            }
-
-            if (categories.isEmpty) {
-              return const Center(
-                child: Text('没有可用的分类'),
-              );
-            }
-
-            if (_selectedCategoryId == null ||
-                !categories.any((category) => category.id == _selectedCategoryId)) {
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted) {
-                  setState(() {
-                    _selectedCategoryId = categories.first.id;
-                  });
-                }
-              });
-            }
-
-            // ←←← 核心变化：整个布局由「整页滚动」改为「固定三段式」
-            // 顶部（类型切换 + 金额） + 中间卡片（分类独立滚动 + 备注固定） + 底部保存按钮
-            return Column(
-              children: [
-                // ========== 顶部：类型切换 ==========
-                Container(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _buildTypeButton('支出', 'expense'),
-                      const SizedBox(width: 16),
-                      _buildTypeButton('收入', 'income'),
-                    ],
-                  ),
-                ),
-                // ========== 顶部：金额输入 ==========
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-                  child: TextField(
-                    controller: _amountController,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 40,
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: '0.00',
-                      hintStyle: TextStyle(
-                        fontSize: 40,
-                        fontWeight: FontWeight.bold,
-                        color: context.tokens.ink3,
-                      ),
-                      border: InputBorder.none,
-                      prefixText: '¥',
-                      prefixStyle: TextStyle(
-                        fontSize: 40,
-                        fontWeight: FontWeight.bold,
-                        color: context.tokens.ink2,
-                      ),
-                    ),
-                  ),
-                ),
-                // ========== 中间卡片：分类（独立滚动） + 备注（固定） ==========
-                Expanded(
-                  child: Container(
-                    margin: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surface,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+      backgroundColor: Colors.transparent,
+      resizeToAvoidBottomInset: true,
+      body: AppBackground(
+        child: SafeArea(
+          child: Consumer<CategoryProvider>(
+            builder: (context, cp, _) {
+              final categories = _type == 'income'
+                  ? cp.incomeCategories
+                  : cp.expenseCategories;
+              if (!cp.isLoading &&
+                  categories.isNotEmpty &&
+                  (_selectedCategoryId == null ||
+                      !categories.any((c) => c.id == _selectedCategoryId))) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) _ensureSelectedCategory();
+                });
+              }
+              return Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+                    child: Row(
                       children: [
-                        // 提示：长按可拖拽
-                        Padding(
-                          padding: const EdgeInsets.only(left: 4, top: 2, bottom: 8),
-                          child: Text(
-                            '💡 长按分类可拖拽调整顺序',
-                            style: TextStyle(fontSize: 11, color: context.tokens.ink3),
-                          ),
-                        ),
-                        // --- 分类区：独立滚动 ---
+                        AppXButton(onTap: () => Navigator.pop(context)),
+                        const SizedBox(width: 10),
                         Expanded(
-                          child: GridView.builder(
-                            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 5,
-                              crossAxisSpacing: 8,
-                              mainAxisSpacing: 8,
-                              childAspectRatio: 0.9,
+                          child: Text(
+                            widget.isEditing ? '编辑记录' : '记一笔',
+                            style: TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.5,
+                              color: t.ink,
                             ),
-                            itemCount: categories.length,
-                            itemBuilder: (context, index) {
-                              return _buildDraggableCategoryTile(
-                                context,
-                                category: categories[index],
-                                index: index,
-                                total: categories.length,
-                                categoryProvider: categoryProvider,
-                              );
-                            },
                           ),
                         ),
-                        const Divider(),
-                        const SizedBox(height: 10),
-                        // --- 备注区：固定位置，不随分类滚动 ---
-                        _buildFormField(
-                          icon: Icons.label_outlined,
-                          hint: '分类备注',
-                          controller: _categoryNoteController,
-                        ),
-                        const SizedBox(height: 10),
-                        _buildFormField(
-                          icon: Icons.calendar_today_outlined,
-                          hint: qx.DateUtils.formatDate(_selectedDate),
-                          onTap: () => _selectDate(),
-                          readOnly: true,
-                        ),
-                        const SizedBox(height: 10),
-                        _buildFormField(
-                          icon: Icons.edit_outlined,
-                          hint: '备注',
-                          controller: _noteController,
-                        ),
-                        const SizedBox(height: 6),
+                        if (widget.isEditing)
+                          GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: _deleteTransaction,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                              child: Text(
+                                '删除',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: t.error,
+                                ),
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
-                ),
-                // ========== 底部：保存按钮 ==========
-                Container(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                  child: ElevatedButton(
-                    onPressed: _saveTransaction,
-                    style: ElevatedButton.styleFrom(
-                      minimumSize: const Size(double.infinity, 56),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+                      child: Column(
+                        children: [
+                          _buildTypeToggle(context),
+                          const SizedBox(height: 10),
+                          _buildAmountRow(context),
+                          const SizedBox(height: 6),
+                          _buildCategoryCard(context, cp, categories),
+                          const SizedBox(height: 10),
+                          _buildDetailCard(context),
+                        ],
                       ),
                     ),
-                    child: const Text(
-                      '保存',
-                      style: TextStyle(fontSize: 18),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      10,
+                      16,
+                      16 + MediaQuery.of(context).padding.bottom * 0.4,
+                    ),
+                    child: PrimaryButton(
+                      label: widget.isEditing ? '保存修改' : '保存',
+                      onTap: _saveTransaction,
                     ),
                   ),
-                ),
-              ],
-            );
-          },
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
   }
 
-  // ============================================================
-  // 长按可拖拽的分类格子（点击选中 + 长按拖拽交换）
-  // ============================================================
-  Widget _buildDraggableCategoryTile(
+  Widget _buildTypeToggle(BuildContext context) {
+    final t = context.tokens;
+    final isIncome = _type == 'income';
+    return Center(
+      child: Container(
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          color: t.togBg,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _typeBtn(context, '支出', !isIncome, () {
+              if (_type == 'expense') return;
+              setState(() {
+                _type = 'expense';
+                _selectedCategoryId = null;
+              });
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) _ensureSelectedCategory();
+              });
+            }),
+            _typeBtn(context, '收入', isIncome, () {
+              if (_type == 'income') return;
+              setState(() {
+                _type = 'income';
+                _selectedCategoryId = null;
+              });
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) _ensureSelectedCategory();
+              });
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _typeBtn(BuildContext context, String label, bool on, VoidCallback onTap) {
+    final t = context.tokens;
+    final activeColor = _type == 'income' ? t.incomeInk : t.expenseInk;
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 7),
+        decoration: BoxDecoration(
+          color: on ? t.segOnBg : Colors.transparent,
+          borderRadius: BorderRadius.circular(999),
+          boxShadow: on
+              ? [
+                  BoxShadow(
+                    color: t.ink.withValues(alpha: 0.14),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ]
+              : null,
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: on ? FontWeight.w800 : FontWeight.w600,
+            color: on ? activeColor : t.ink2,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAmountRow(BuildContext context) {
+    final t = context.tokens;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Text(
+            '¥',
+            style: TextStyle(
+              fontSize: 21,
+              fontWeight: FontWeight.w700,
+              color: t.ink3,
+            ),
+          ),
+          const SizedBox(width: 4),
+          SizedBox(
+            width: 210,
+            child: TextField(
+              controller: _amountController,
+              autofocus: !widget.isEditing,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              textAlign: TextAlign.center,
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+              ],
+              style: TextStyle(
+                fontSize: 42,
+                height: 1.12,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -1,
+                fontFeatures: const [FontFeature.tabularFigures()],
+                color: t.ink,
+              ),
+              decoration: InputDecoration(
+                isDense: true,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                disabledBorder: InputBorder.none,
+                filled: false,
+                contentPadding: EdgeInsets.zero,
+                hintText: '0.00',
+                hintStyle: TextStyle(
+                  fontSize: 42,
+                  height: 1.12,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -1,
+                  color: t.ink3,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCategoryCard(
+    BuildContext context,
+    CategoryProvider cp,
+    List<Category> categories,
+  ) {
+    final t = context.tokens;
+    return AppCard(
+      radius: 20,
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(2, 0, 2, 7),
+            child: Row(
+              children: [
+                AppIcon(AppIcons.drag, size: 14, color: t.ink3, strokeWidth: 2.2),
+                const SizedBox(width: 5),
+                Text(
+                  '长按分类可拖拽调整顺序',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                    color: t.ink3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (cp.isLoading)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 30),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (categories.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: Center(
+                child: Text('没有可用的分类',
+                    style: TextStyle(fontSize: 13, color: t.ink2)),
+              ),
+            )
+          else
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: EdgeInsets.zero,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 5,
+                mainAxisSpacing: 6,
+                crossAxisSpacing: 6,
+                mainAxisExtent: 72,
+              ),
+              itemCount: categories.length,
+              itemBuilder: (context, index) {
+                return _buildCategoryTile(
+                  context,
+                  category: categories[index],
+                  index: index,
+                  cp: cp,
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCategoryTile(
     BuildContext context, {
     required Category category,
     required int index,
-    required int total,
-    required CategoryProvider categoryProvider,
+    required CategoryProvider cp,
   }) {
+    final t = context.tokens;
     final isSelected = category.id == _selectedCategoryId;
-    final Color tileColor =
-        Color(int.parse('0xFF${category.color.replaceFirst('#', '')}'));
-
-    final tile = Container(
-      key: ValueKey('cat_${category.id}_$index'),
+    final content = AnimatedContainer(
+      duration: const Duration(milliseconds: 140),
       decoration: BoxDecoration(
-        color: isSelected
-            ? tileColor.withValues(alpha: 0.12)
-            : context.tokens.bg,
-        borderRadius: BorderRadius.circular(10),
-        border: isSelected
-            ? Border.all(color: tileColor, width: 2)
-            : null,
+        color: isSelected ? t.soft : Colors.transparent,
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(
+          color: isSelected ? t.primary : Colors.transparent,
+          width: 1.5,
+        ),
       ),
+      padding: const EdgeInsets.fromLTRB(2, 6, 2, 6),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(
-            category.icon,
-            style: const TextStyle(fontSize: 22),
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: isSelected ? t.surface : t.surface2,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Center(
+              child: AppIcon(
+                AppIcons.categoryIconName(category.name),
+                size: 19,
+                color: t.primary,
+              ),
+            ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 3),
           Text(
             category.name,
-            style: TextStyle(
-              fontSize: 10,
-              color: context.tokens.ink2,
-            ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 10.8,
+              height: 1.1,
+              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+              color: isSelected ? t.primary : t.ink2,
+            ),
           ),
         ],
       ),
@@ -290,79 +427,32 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       data: index,
       dragAnchorStrategy: pointerDragAnchorStrategy,
       feedback: Transform.scale(
-        scale: 1.15,
+        scale: 1.12,
         child: Material(
           color: Colors.transparent,
-          child: tile,
+          child: SizedBox(width: 60, height: 72, child: content),
         ),
       ),
-      childWhenDragging: Opacity(
-        opacity: 0.35,
-        child: tile,
-      ),
-      onDragStarted: () {
-        // 轻震动反馈（可选）
-        HapticFeedback.selectionClick();
-      },
+      childWhenDragging: Opacity(opacity: 0.35, child: content),
+      onDragStarted: () => HapticFeedback.selectionClick(),
       child: DragTarget<int>(
-        onWillAcceptWithDetails: (details) {
-          return details.data != index;
-        },
+        onWillAcceptWithDetails: (details) => details.data != index,
         onAcceptWithDetails: (details) async {
-          await categoryProvider.reorderCategories(details.data, index, _type);
+          await cp.reorderCategories(details.data, index, _type);
         },
         builder: (context, candidateData, rejectedData) {
-          final isHovering = candidateData.isNotEmpty;
+          final hovering = candidateData.isNotEmpty;
           return GestureDetector(
-            onTap: () {
-              setState(() {
-                _selectedCategoryId = category.id;
-              });
-            },
+            onTap: () => setState(() => _selectedCategoryId = category.id),
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
-              key: ValueKey('cat_${category.id}_$index'),
-              decoration: BoxDecoration(
-                color: isHovering
-                    ? tileColor.withValues(alpha: 0.25)
-                    : (isSelected
-                        ? tileColor.withValues(alpha: 0.12)
-                        : context.tokens.bg),
-                borderRadius: BorderRadius.circular(10),
-                border: isSelected
-                    ? Border.all(color: tileColor, width: 2)
-                    : (isHovering
-                        ? Border.all(color: tileColor.withValues(alpha: 0.6), width: 2)
-                        : null),
-                boxShadow: isHovering
-                    ? [
-                        BoxShadow(
-                          color: tileColor.withValues(alpha: 0.15),
-                          blurRadius: 6,
-                          spreadRadius: 1,
-                        )
-                      ]
-                    : null,
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    category.icon,
-                    style: const TextStyle(fontSize: 22),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    category.name,
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: context.tokens.ink2,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
+              duration: const Duration(milliseconds: 140),
+              decoration: hovering
+                  ? BoxDecoration(
+                      borderRadius: BorderRadius.circular(13),
+                      border: Border.all(color: t.primary.withValues(alpha: 0.5)),
+                    )
+                  : null,
+              child: content,
             ),
           );
         },
@@ -370,133 +460,230 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     );
   }
 
-  Widget _buildTypeButton(String label, String type) {
-    final isSelected = _type == type;
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          _type = type;
-          final categories = _type == 'income'
-              ? context.read<CategoryProvider>().incomeCategories
-              : context.read<CategoryProvider>().expenseCategories;
-          if (categories.isNotEmpty) {
-            _selectedCategoryId = categories.first.id;
-          }
-        });
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? (_type == 'income' ? context.tokens.income : context.tokens.expense).withValues(alpha: 0.1)
-              : context.tokens.bg,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-            color: isSelected
-                ? (_type == 'income' ? context.tokens.income : context.tokens.expense)
-                : context.tokens.ink2,
+  Widget _buildDetailCard(BuildContext context) {
+    final t = context.tokens;
+    return AppCard(
+      radius: 20,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: Column(
+        children: [
+          _detailRow(
+            context,
+            icon: AppIcons.pen,
+            label: '分类备注',
+            child: TextField(
+              controller: _categoryNoteController,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: t.ink,
+              ),
+              decoration: InputDecoration(
+                isDense: true,
+                filled: false,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                disabledBorder: InputBorder.none,
+                contentPadding: const EdgeInsets.only(top: 1),
+                hintText: '可选',
+                hintStyle: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: t.ink3,
+                ),
+              ),
+            ),
           ),
-        ),
+          Divider(height: 1, thickness: 1, color: t.line2),
+          _detailRow(
+            context,
+            icon: AppIcons.navCal,
+            label: '日期',
+            trailing: AppIcon(AppIcons.chevRight, size: 15, color: t.ink3, strokeWidth: 2.1),
+            onTap: _selectDate,
+            child: Text(
+              qx.DateUtils.formatDate(_selectedDate),
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+                color: t.ink,
+              ),
+            ),
+          ),
+          Divider(height: 1, thickness: 1, color: t.line2),
+          _detailRow(
+            context,
+            icon: AppIcons.pen,
+            label: '备注',
+            child: TextField(
+              controller: _noteController,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: t.ink,
+              ),
+              decoration: InputDecoration(
+                isDense: true,
+                filled: false,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                disabledBorder: InputBorder.none,
+                contentPadding: const EdgeInsets.only(top: 1),
+                hintText: '可选',
+                hintStyle: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: t.ink3,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildFormField({
-    required IconData icon,
-    required String hint,
-    TextEditingController? controller,
+  Widget _detailRow(
+    BuildContext context, {
+    required String icon,
+    required String label,
+    required Widget child,
+    Widget? trailing,
     VoidCallback? onTap,
-    bool readOnly = false,
   }) {
-    return Row(
-      children: [
-        Icon(icon, size: 20, color: context.tokens.ink3),
-        const SizedBox(width: 12),
-        Expanded(
-          child: TextField(
-            controller: controller,
-            onTap: onTap,
-            readOnly: readOnly,
-            decoration: InputDecoration(
-              hintText: hint,
-              hintStyle: TextStyle(
-                color: context.tokens.ink3,
-              ),
-              border: InputBorder.none,
+    final t = context.tokens;
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 9),
+      child: Row(
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: t.surface2,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Center(child: AppIcon(icon, size: 16, color: t.ink2)),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.2,
+                    color: t.ink3,
+                  ),
+                ),
+                const SizedBox(height: 1),
+                child,
+              ],
             ),
           ),
-        ),
-      ],
+          if (trailing != null) ...[const SizedBox(width: 8), trailing],
+        ],
+      ),
+    );
+    if (onTap == null) return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: row,
+    );
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: row,
+      ),
     );
   }
 
   Future<void> _selectDate() async {
-    final DateTime? picked = await showDatePicker(
+    final picked = await showDatePicker(
       context: context,
       initialDate: _selectedDate,
       firstDate: DateTime(2020),
       lastDate: qx.DateUtils.getBeijingTime(),
     );
     if (picked != null && mounted) {
-      setState(() {
-        _selectedDate = picked;
-      });
+      setState(() => _selectedDate = picked);
     }
   }
 
-  void _saveTransaction() async {
-    // 先隐藏之前的提示
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+  Future<void> _deleteTransaction() async {
+    final tx = widget.transaction;
+    if (tx == null) return;
+    final ok = await showAppConfirm(
+      context,
+      title: '删除记录',
+      message: '确定删除这笔记录吗？删除后无法恢复。',
+      confirmLabel: '删除',
+      danger: true,
+    );
+    if (!ok || !mounted) return;
+    if (tx.id != null) {
+      await context.read<TransactionProvider>().deleteTransaction(tx.id!);
+    }
+    if (mounted) Navigator.pop(context);
+  }
 
+  Future<void> _saveTransaction() async {
+    final t = context.tokens;
     if (_selectedCategoryId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('请选择分类')),
-      );
+      _toast('请选择分类', t.error);
       return;
     }
-
-    final amount = double.tryParse(_amountController.text);
+    final amount = double.tryParse(_amountController.text.trim());
     if (amount == null || amount <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('请输入有效金额')),
-      );
+      _toast('请输入有效金额', t.error);
       return;
     }
-
+    final dateStr = qx.DateUtils.formatDate(_selectedDate);
+    final now = qx.DateUtils.getCurrentTimestamp();
+    final provider = context.read<TransactionProvider>();
     if (widget.transaction != null) {
-      // 编辑模式
-      final updatedTransaction = widget.transaction!.copyWith(
+      final updated = widget.transaction!.copyWith(
         type: _type,
         categoryId: _selectedCategoryId!,
         amount: amount,
-        date: _selectedDate.toIso8601String().split('T').first,
-        categoryNote: _categoryNoteController.text,
-        note: _noteController.text,
-        updatedAt: qx.DateUtils.getCurrentTimestamp(),
+        date: dateStr,
+        categoryNote: _categoryNoteController.text.trim(),
+        note: _noteController.text.trim(),
+        updatedAt: now,
       );
-      await context.read<TransactionProvider>().updateTransaction(updatedTransaction);
+      await provider.updateTransaction(updated);
     } else {
-      // 新增模式
-      final transaction = Transaction(
+      final tx = Transaction(
         type: _type,
         categoryId: _selectedCategoryId!,
         amount: amount,
-        date: _selectedDate.toIso8601String().split('T').first,
-        categoryNote: _categoryNoteController.text,
-        note: _noteController.text,
-        createdAt: qx.DateUtils.getCurrentTimestamp(),
-        updatedAt: qx.DateUtils.getCurrentTimestamp(),
+        date: dateStr,
+        categoryNote: _categoryNoteController.text.trim(),
+        note: _noteController.text.trim(),
+        createdAt: now,
+        updatedAt: now,
       );
-      await context.read<TransactionProvider>().addTransaction(transaction);
+      await provider.addTransaction(tx);
     }
+    if (mounted) Navigator.pop(context);
+  }
 
-    if (mounted) {
-      Navigator.pop(context);
-    }
+  void _toast(String msg, Color color) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(msg),
+          backgroundColor: color,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
   }
 }

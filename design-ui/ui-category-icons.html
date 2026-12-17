@@ -15,7 +15,7 @@
   header h1{font-size:34px;font-weight:820;letter-spacing:-1px;margin:0 0 8px}
   header p{margin:0;color:var(--ink2);font-size:14px;line-height:1.75;max-width:980px}
   header .kicker{font-size:11.5px;font-weight:750;letter-spacing:2px;color:var(--primary);margin-bottom:10px}
-  .compare{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-top:30px;align-items:start}
+  .compare{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;margin-top:30px;align-items:start}
   .panel{background:var(--surface);border-radius:24px;padding:22px 20px 20px;box-shadow:0 14px 34px rgba(23,24,44,.07)}
   .panel-head{display:flex;align-items:center;gap:10px;margin-bottom:4px}
   .panel-head .tag{width:28px;height:28px;border-radius:9px;background:var(--soft);color:var(--primary);font:750 13px/28px text-align:center;flex:0 0 28px}
@@ -60,7 +60,8 @@
   .notes h3{font-size:16px;font-weight:800;margin:0 0 10px}
   .notes ul{margin:0;padding-left:18px;color:var(--ink2);font-size:13px;line-height:1.9}
   .notes b{color:var(--ink)}
-  @media(max-width:1800px){.compare{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:2000px){.compare{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:1200px){.compare{grid-template-columns:repeat(2,1fr)}}
   @media(max-width:900px){.compare{grid-template-columns:1fr}.panel-desc{min-height:0}}
 </style>
 </head>
@@ -148,26 +149,48 @@
 <symbol id="m-menu_book" viewBox="0 -960 960 960"><path d="M256-312q56.57 0 109.28 13.5Q418-285 470-256v-402q-45-35-101.12-52.5Q312.76-728 256-728q-37 0-61.5 4T136-709q-12 4-17 11.5t-5 16.5v362q0 13 10 19.5t22 2.5q17-7 45-11t65-4Zm236 56q51-29 103-42.5T704-312q37 0 65.5 4t44.5 9q12 5 22-1.5t10-20.5v-360q0-9-5-16t-17-12q-33-11-57.82-15T704-728q-57 0-112.5 17.5T492-658v402Zm-22 23.5q-5-1.5-9-3.5-47-26-98.85-40-51.84-14-106.15-14-25.54 0-50.77 3Q180-284 154-277q-23.1 9-42.55-6.5Q92-299 92-325v-352q0-17 9-31.5t25-20.5q31-11 63.89-16 32.9-5 66.11-5 61 0 118 18t107 53q49-35 106-53t117-18q32.87 0 65.93 5Q803-740 834-729q16 6 25 20.5t9 31.5v352q0 25.89-22 40.45Q824-270 800-279q-24-6-48.23-8.5Q727.54-290 704-290q-54.27 0-105.64 14Q547-262 500-236q-4 2-9 3.5t-10.5 1.5q-5.5 0-10.5-1.5ZM292-500Zm262-100q0-1.52 1.02-3.84 1.03-2.32 3.98-3.16 31-16 66.84-24 35.83-8 74.41-8 19.61 0 36.18 2t35.57 6q3 1 5.5 3.4 2.5 2.39 2.5 6.13 0 6.47-3.5 8.97-3.5 2.5-9.5 1.5-15.8-3-32.4-4.5Q718-617 700-617q-35 0-68.5 6.5T569-591q-6 3-10.5.5T554-600Zm0 216q0-1.81 1.02-4.44 1.03-2.62 3.98-3.56 29-16 66.84-23.5 37.83-7.5 74.41-7.5 19.61 0 36.18 2t35.57 6q3 1 5.5 3.4 2.5 2.39 2.5 6.13 0 6.47-3.5 8.97-3.5 2.5-9.5 1.5-15.8-3-32.4-4.5Q718-401 700-401q-34 0-67 7.5T571-373q-7 4-12 .5t-5-11.5Zm0-107q0-1.52 1.02-3.84 1.03-2.32 3.98-3.16 31-16 66.84-24 35.83-8 74.41-8 19.61 0 36.18 2t35.57 6q3 1 5.5 3.4 2.5 2.39 2.5 6.13 0 6.47-3.5 8.97-3.5 2.5-9.5 1.5-15.8-3-32.4-4.5Q718-508 700-508q-35 0-68.5 6.5T569-482q-6 3-10.5.5T554-491Z"/></symbol>
 <symbol id="m-smart_toy" viewBox="0 -960 960 960"><path d="M208-417q-27 0-45.5-18.71T144-481q0-26.58 18.71-45.29T208-545v-113q0-21.53 16.24-37.76Q240.48-712 262-712h154q0-27 18.5-45.5T480-776q27 0 45.5 18.71T544-712h154q21.53 0 37.76 16.24Q752-679.53 752-658v113q27 0 45.5 18.71T816-481q0 26.58-18.71 45.29T752-417v191q0 21.52-16.24 37.76Q719.53-172 698-172H262q-21.52 0-37.76-16.24T208-226v-191Zm167-68.24q8-8.23 8-20 0-11.76-8.24-19.76-8.23-8-20-8-11.76 0-19.76 8.24-8 8.23-8 20 0 11.76 8.24 19.76 8.23 8 20 8 11.76 0 19.76-8.24Zm250 0q8-8.23 8-20 0-11.76-8.24-19.76-8.23-8-20-8-11.76 0-19.76 8.24-8 8.23-8 20 0 11.76 8.24 19.76 8.23 8 20 8 11.76 0 19.76-8.24ZM355-308h250q4.67 0 7.84-3.03 3.16-3.02 3.16-7.5 0-4.47-3.16-7.97-3.17-3.5-7.84-3.5H355q-4.68 0-7.84 3.71t-3.16 8.18q0 4.48 3.16 7.29Q350.32-308 355-308Zm-93 114h436q13 0 22.5-9t9.5-23v-432q0-13-9.5-22.5T698-690H262q-13 0-22.5 9.5T230-658v432q0 14 9.5 23t22.5 9Zm218-248Z"/></symbol>
 <symbol id="m-child_care" viewBox="0 -960 960 960"><path d="M552.5-519q-9.5-9-9.5-23t9.5-23.5q9.5-9.5 23-9.5t23 9.5Q608-556 608-542t-9.5 23q-9.5 9-23 9t-23-9Zm-191 0q-9.5-9-9.5-23t9.5-23.5q9.5-9.5 23-9.5t23 9.5Q417-556 417-542t-9.5 23q-9.5 9-23 9t-23-9ZM399-342.5Q361-363 336-399h288q-25 36-63 56.5T480-322q-43 0-81-20.5Zm-39 146q-56-24.5-97.5-66t-66-97.5Q172-416 172-480t24.5-120q24.5-56 66-97.5t97.5-66Q416-788 480-788t120 24.5q56 24.5 97.5 66t66 97.5Q788-544 788-480t-24.5 120q-24.5 56-66 97.5t-97.5 66Q544-172 480-172t-120-24.5Zm322-81q84-83.5 84-202T682.5-683Q599-768 479-768q-13 0-26 1.5t-25 2.5q-1 8-1 15v14q0 28 20 48.5t49 20.5q13 0 19-3t14-3q3 0 6.5 3t3.5 8q0 9-11.5 14.5T496-641q-40 0-67-27t-27-67q0-5 .5-10.5T405-757q-90 25-150.5 100T194-481q0 119 84 203t202 84q118 0 202-83.5ZM480-481Z"/></symbol>
+<!-- E · Lucide（lucide-icons/lucide，真实 SVG，ISC） -->
+<symbol id="l-utensils" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7"/></symbol>
+<symbol id="l-bus-front" viewBox="0 0 24 24"><path d="M4 6 2 7"/><path d="M10 6h4"/><path d="m22 7-2-1"/><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M8 15h.01"/><path d="M16 15h.01"/><path d="M6 19v2"/><path d="M18 21v-2"/></symbol>
+<symbol id="l-shopping-bag" viewBox="0 0 24 24"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></symbol>
+<symbol id="l-tram-front" viewBox="0 0 24 24"><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M12 3v8"/><path d="m8 19-2 3"/><path d="m18 22-2-3"/><path d="M8 15h.01"/><path d="M16 15h.01"/></symbol>
+<symbol id="l-leaf" viewBox="0 0 24 24"><path d="M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20"/><path d="M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13"/></symbol>
+<symbol id="l-apple" viewBox="0 0 24 24"><path d="M12 6.528V3a1 1 0 0 1 1-1"/><path d="M18.237 21A15 15 0 0 0 22 11a6 6 0 0 0-10-4.472A6 6 0 0 0 2 11a15.1 15.1 0 0 0 3.763 10 3 3 0 0 0 3.648.648 5.5 5.5 0 0 1 5.178 0A3 3 0 0 0 18.237 21"/></symbol>
+<symbol id="l-popcorn" viewBox="0 0 24 24"><path d="M18 8a2 2 0 0 0 0-4 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0 0 4"/><path d="M10 22 9 8"/><path d="m14 22 1-14"/><path d="M20 8c.5 0 .9.4.8 1l-2.6 12c-.1.5-.7 1-1.2 1H7c-.6 0-1.1-.4-1.2-1L3.2 9c-.1-.6.3-1 .8-1Z"/></symbol>
+<symbol id="l-dumbbell" viewBox="0 0 24 24"><path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z"/><path d="m2.5 21.5 1.4-1.4"/><path d="m20.1 3.9 1.4-1.4"/><path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z"/><path d="m9.6 14.4 4.8-4.8"/></symbol>
+<symbol id="l-clapperboard" viewBox="0 0 24 24"><path d="m12.296 3.464 3.02 3.956"/><path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z"/><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="m6.18 5.276 3.1 3.899"/></symbol>
+<symbol id="l-message-circle" viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></symbol>
+<symbol id="l-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="l-gamepad-2" viewBox="0 0 24 24"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5"/></symbol>
+<symbol id="l-user-round" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></symbol>
+<symbol id="l-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></symbol>
+<symbol id="l-package" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/></symbol>
+<symbol id="l-plane" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2"/></symbol>
+<symbol id="l-laptop" viewBox="0 0 24 24"><path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z"/><path d="M20.054 15.987H3.946"/></symbol>
+<symbol id="l-book-open" viewBox="0 0 24 24"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></symbol>
+<symbol id="l-bot" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol>
+<symbol id="l-baby" viewBox="0 0 24 24"><path d="M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5"/><path d="M15 12h.01"/><path d="M19.38 6.813A9 9 0 0 1 20.8 10.2a2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1"/><path d="M9 12h.01"/></symbol>
 </svg>
 
 <main class="wrap">
   <header>
     <div class="kicker">CHIHIRO · CATEGORY ICON EXPLORATION · DRAFT</div>
     <h1>分类图标方案对比</h1>
-    <p>当前分类用的是系统 Emoji（🍜🍿🏠…），优点是零成本、辨识快；缺点是字形随系统变化、不能随主题着色、粗细不统一。下面用同一批 20 个分类对照四套替代方案：A 线性符号（Lucide / Feather 风格）、B 手绘线稿；C、D 为 GitHub 开源项目的真实 SVG：<a href="https://github.com/phosphor-icons/core">phosphor-icons/core</a>（MIT，Duotone 字重）与 <a href="https://github.com/marella/material-symbols">marella/material-symbols</a>（Material Symbols Rounded，Apache-2.0）。五栏的图标容器尺寸、圆角、底色完全一致，只有图标本体不同。</p>
+    <p>当前分类用的是系统 Emoji（🍜🍿🏠…），优点是零成本、辨识快；缺点是字形随系统变化、不能随主题着色、粗细不统一。下面用同一批 20 个分类对照五套替代方案：A 手绘线性符号（Lucide / Feather 风格）、B 手绘线稿；C、D、E 为 GitHub 开源项目的真实 SVG：<a href="https://github.com/phosphor-icons/core">phosphor-icons/core</a>（MIT，Duotone 字重）、<a href="https://github.com/marella/material-symbols">marella/material-symbols</a>（Material Symbols Rounded，Apache-2.0）与 <a href="https://github.com/lucide-icons/lucide">lucide-icons/lucide</a>（ISC，社区体量大、维护活跃的线性图标库，24px 网格、1.75 stroke）。六栏的图标容器尺寸、圆角、底色完全一致，只有图标本体不同。</p>
   </header>
 
   <section class="compare" id="compare"></section>
 
   <section class="notes">
-    <h3>选型结论：已选 C · Phosphor Duotone（2026-12-17）</h3>
+    <h3>选型结论：已选 E · Lucide（2026-12-17 定案，替换原 C · Phosphor Duotone）</h3>
     <ul>
-      <li><b>定案</b>：C 栏图标已替换进三份主题总览的首页流水、统计排行、「记一笔」分类九宫格，以及「新建打卡目标」的 20 个图标与预览；图标颜色、交易分类选中态与目标图标选中态都走主题主色；支出 / 收入胶囊与金额走各主题适配后的语义色。</li>
+      <li><b>定案</b>：E 栏 Lucide 图标已替换进三套主题总览（普通浅色 / 深色 / 玻璃）的首页流水、统计排行、「记一笔」分类九宫格，以及「新建打卡目标」的 20 个图标与预览；图标颜色、交易分类选中态与目标图标选中态都走主题主色；支出 / 收入胶囊与金额走各主题适配后的语义色。</li>
       <li><b>当前 Emoji</b>：保留也行，但要接受跨平台差异；适合“先能用”的阶段，无法响应主题主色。</li>
       <li><b>A 线性符号</b>：和现有顶栏 / Tab 的线性 SVG（1.75 stroke）同源，能跟随主题主色与深浅反相，20 个分类风格统一；推荐作为默认方案。</li>
       <li><b>B 手绘线稿</b>：更亲和、有记忆点，适合莓果 / 暖咖等偏生活化的主题；但小尺寸下识别略慢，建议只作为可选图标包，不做默认。</li>
-      <li><b>C Phosphor Duotone</b>：真实开源图标，双色填充层次感强；同一图形还能切 Thin / Light / Bold / Fill，后续做主题包最灵活。</li>
+      <li><b>C Phosphor Duotone</b>：真实开源图标，双色填充层次感强；但填充面积较大、与现有线性 UI 图标风格不一致，本轮未采用。</li>
       <li><b>D Material Rounded</b>：真实开源图标，圆润实心、小尺寸识别最稳；但填充面积大，浅底 / 玻璃主题下要注意对比。</li>
+      <li><b>E Lucide（已选）</b>：<a href="https://github.com/lucide-icons/lucide">lucide-icons/lucide</a>（ISC）真实 SVG，仓库体量大、社区维护活跃；24px 网格、线性描边与现有 Tab / 顶栏图标同源，可随主题主色着色。本栏 20 个分类依次映射为 utensils / bus-front / shopping-bag / tram-front / leaf / apple / popcorn / dumbbell / clapperboard / message-circle / house / gamepad-2 / user-round / users / package / plane / laptop / book-open / bot / baby；目标图标另补充 receipt-text / footprints / droplet / flower-2 / music / palette / hand-fist / notebook-pen / brain / target / book / waves / bike / mountain / music-2 / guitar / trophy。</li>
       <li>无论选哪套，分类图标都放在浅底圆角方块内，<b>选中态用主色描边 + 主色浅底</b>，与「记一笔」分类卡现有交互保持一致。</li>
     </ul>
   </section>
@@ -175,24 +198,25 @@
 
 <script>
 const cats = [
-  ['餐饮','🍜','a-food','b-food','p-fork-knife','m-restaurant'], ['交通','🚌','a-bus','b-bus','p-car-simple','m-directions_bus'], ['购物','🛍️','a-bag','b-bag','p-shopping-bag','m-shopping_bag'],
-  ['地铁','🚇','a-metro','b-metro','p-train','m-train'], ['蔬菜','🥬','a-veg','b-veg','p-leaf','m-spa'], ['水果','🍎','a-fruit','b-fruit','p-orange','m-nutrition'],
-  ['零食','🍿','a-snack','b-snack','p-cookie','m-icecream'], ['运动','🏃','a-sport','b-sport','p-barbell','m-fitness_center'], ['娱乐','🎬','a-fun','b-fun','p-film-slate','m-movie'],
-  ['通讯','📱','a-chat','b-chat','p-chat-centered','m-chat'], ['住房','🏠','a-home','b-home','p-house','m-home'], ['游戏','🎮','a-game','b-game','p-game-controller','m-sports_esports'],
-  ['长辈','👪','a-elder','b-elder','p-person','m-elderly'], ['社交','👥','a-social','b-social','p-users','m-groups'], ['日用','🧻','a-daily','b-daily','p-package','m-soap'],
-  ['旅行','✈️','a-travel','b-travel','p-airplane','m-flight'], ['数码','💻','a-digital','b-digital','p-laptop','m-laptop_mac'], ['学习','📚','a-study','b-study','p-book-open','m-menu_book'],
-  ['AI','🤖','a-ai','b-ai','p-robot','m-smart_toy'], ['孩子','🧸','a-kid','b-kid','p-baby','m-child_care']
+  ['餐饮','🍜','a-food','b-food','p-fork-knife','m-restaurant','l-utensils'], ['交通','🚌','a-bus','b-bus','p-car-simple','m-directions_bus','l-bus-front'], ['购物','🛍️','a-bag','b-bag','p-shopping-bag','m-shopping_bag','l-shopping-bag'],
+  ['地铁','🚇','a-metro','b-metro','p-train','m-train','l-tram-front'], ['蔬菜','🥬','a-veg','b-veg','p-leaf','m-spa','l-leaf'], ['水果','🍎','a-fruit','b-fruit','p-orange','m-nutrition','l-apple'],
+  ['零食','🍿','a-snack','b-snack','p-cookie','m-icecream','l-popcorn'], ['运动','🏃','a-sport','b-sport','p-barbell','m-fitness_center','l-dumbbell'], ['娱乐','🎬','a-fun','b-fun','p-film-slate','m-movie','l-clapperboard'],
+  ['通讯','📱','a-chat','b-chat','p-chat-centered','m-chat','l-message-circle'], ['住房','🏠','a-home','b-home','p-house','m-home','l-house'], ['游戏','🎮','a-game','b-game','p-game-controller','m-sports_esports','l-gamepad-2'],
+  ['长辈','👪','a-elder','b-elder','p-person','m-elderly','l-user-round'], ['社交','👥','a-social','b-social','p-users','m-groups','l-users'], ['日用','🧻','a-daily','b-daily','p-package','m-soap','l-package'],
+  ['旅行','✈️','a-travel','b-travel','p-airplane','m-flight','l-plane'], ['数码','💻','a-digital','b-digital','p-laptop','m-laptop_mac','l-laptop'], ['学习','📚','a-study','b-study','p-book-open','m-menu_book','l-book-open'],
+  ['AI','🤖','a-ai','b-ai','p-robot','m-smart_toy','l-bot'], ['孩子','🧸','a-kid','b-kid','p-baby','m-child_care','l-baby']
 ];
 const sets = [
   {tag:'0',name:'当前 · Emoji',desc:'系统字形，零成本；跨平台不一致，不能随主题着色。',kind:'emoji'},
   {tag:'A',name:'线性符号',desc:'Lucide / Feather 风格，1.75px 描边；与现有 UI 图标同源，可跟随主题。',kind:'linear'},
   {tag:'B',name:'手绘线稿',desc:'2.15px、轻微不规则的手绘感；亲和但小尺寸识别略慢。',kind:'hand'},
   {tag:'C',name:'Phosphor Duotone',desc:'GitHub 真实图标（MIT）：一套图形双色填充，9,000+ 图标、6 种字重。',kind:'phos'},
-  {tag:'D',name:'Material Rounded',desc:'GitHub 真实图标（Apache-2.0）：圆润实心，识别度最高，适合小尺寸。',kind:'material'}
+  {tag:'D',name:'Material Rounded',desc:'GitHub 真实图标（Apache-2.0）：圆润实心，识别度最高，适合小尺寸。',kind:'material'},
+  {tag:'E',name:'Lucide',desc:'GitHub 真实图标（ISC）：社区体量大、维护活跃；24px 网格线性 SVG，与现有 UI 图标同源。',kind:'lucide'}
 ];
 function icon(c,kind){
   if(kind==='emoji') return c[1];
-  const map = {linear:[2,''],hand:[3,' class="hand"'],phos:[4,' class="duo"'],material:[5,' class="fill"']};
+  const map = {linear:[2,''],hand:[3,' class="hand"'],phos:[4,' class="duo"'],material:[5,' class="fill"'],lucide:[6,'']};
   const [i,cls] = map[kind];
   return '<svg'+cls+'><use href="#'+c[i]+'"/></svg>';
 }

@@ -24,6 +24,7 @@ class _HabitScreenState extends State<HabitScreen> {
   late DateTime _selectedDate;
   bool _initialLoadDone = false;
   bool _monthLoading = false;
+  double _swipeDx = 0;
 
   @override
   void dispose() {
@@ -104,6 +105,17 @@ class _HabitScreenState extends State<HabitScreen> {
         _selectedDate = _defaultSelectedDate(next);
         _monthLoading = false;
       });
+    }
+  }
+
+  void _onCalendarSwipeEnd(DragEndDetails details) {
+    final dx = _swipeDx;
+    _swipeDx = 0;
+    final velocity = details.primaryVelocity ?? 0;
+    if (dx <= -40 || velocity <= -400) {
+      _changeMonth(1);
+    } else if (dx >= 40 || velocity >= 400) {
+      _changeMonth(-1);
     }
   }
 
@@ -400,107 +412,114 @@ class _HabitScreenState extends State<HabitScreen> {
     return Padding(
       key: _calendarKey,
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: AppCard(
-        radius: 22,
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(2, 0, 0, 10),
-              child: Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: t.soft,
-                      borderRadius: BorderRadius.circular(13),
-                    ),
-                    child: Center(
-                      child: AppIcon(
-                        AppIcons.habitIconName(goal.icon),
-                        size: 20,
-                        color: t.primary,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 11),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          goal.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.2,
-                            color: t.ink,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${_frequencyLabel(goal)} · $monthLabel已打卡 $checkedCount 天',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w500,
-                            color: t.ink3,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => _editHabit(goal),
-                    child: Container(
-                      width: 34,
-                      height: 34,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onHorizontalDragStart: (_) => _swipeDx = 0,
+        onHorizontalDragUpdate: (details) => _swipeDx += details.delta.dx,
+        onHorizontalDragEnd: _onCalendarSwipeEnd,
+        onHorizontalDragCancel: () => _swipeDx = 0,
+        child: AppCard(
+          radius: 22,
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(2, 0, 0, 10),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
                       decoration: BoxDecoration(
-                        color: t.surface2,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: t.line2),
+                        color: t.soft,
+                        borderRadius: BorderRadius.circular(13),
                       ),
                       child: Center(
-                        child: AppIcon(AppIcons.pen, size: 15, color: t.ink2),
+                        child: AppIcon(
+                          AppIcons.habitIconName(goal.icon),
+                          size: 20,
+                          color: t.primary,
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            Divider(height: 1, thickness: 1, color: t.line2),
-            const SizedBox(height: 8),
-            _buildMonthNav(context, isCurrent),
-            const SizedBox(height: 8),
-            Row(
-              children: ['一', '二', '三', '四', '五', '六', '日']
-                  .map((w) => Expanded(
-                        child: Center(
-                          child: Text(
-                            w,
+                    const SizedBox(width: 11),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            goal.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.2,
+                              color: t.ink,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${_frequencyLabel(goal)} · $monthLabel已打卡 $checkedCount 天',
                             style: TextStyle(
                               fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                               color: t.ink3,
                             ),
                           ),
+                        ],
+                      ),
+                    ),
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _editHabit(goal),
+                      child: Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: t.surface2,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: t.line2),
                         ),
-                      ))
-                  .toList(),
-            ),
-            const SizedBox(height: 4),
-            AnimatedOpacity(
-              opacity: _monthLoading ? 0.45 : 1,
-              duration: const Duration(milliseconds: 150),
-              child: Column(
-                children: _buildCalendarRows(context, hp, goal, now),
+                        child: Center(
+                          child: AppIcon(AppIcons.pen, size: 15, color: t.ink2),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-          ],
+              Divider(height: 1, thickness: 1, color: t.line2),
+              const SizedBox(height: 8),
+              _buildMonthNav(context, isCurrent),
+              const SizedBox(height: 8),
+              Row(
+                children: ['一', '二', '三', '四', '五', '六', '日']
+                    .map((w) => Expanded(
+                          child: Center(
+                            child: Text(
+                              w,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: t.ink3,
+                              ),
+                            ),
+                          ),
+                        ))
+                    .toList(),
+              ),
+              const SizedBox(height: 4),
+              AnimatedOpacity(
+                opacity: _monthLoading ? 0.45 : 1,
+                duration: const Duration(milliseconds: 150),
+                child: Column(
+                  children: _buildCalendarRows(context, hp, goal, now),
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );

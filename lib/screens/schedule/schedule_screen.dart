@@ -20,6 +20,7 @@ class ScheduleScreen extends StatefulWidget {
 class _ScheduleScreenState extends State<ScheduleScreen> {
   late DateTime _focusedMonth;
   late DateTime _selectedDay;
+  double _swipeDx = 0;
 
   @override
   void initState() {
@@ -81,6 +82,17 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   bool _isSameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
 
+  void _onCalendarSwipeEnd(DragEndDetails details) {
+    final dx = _swipeDx;
+    _swipeDx = 0;
+    final velocity = details.primaryVelocity ?? 0;
+    if (dx <= -40 || velocity <= -400) {
+      _changeMonth(1);
+    } else if (dx >= 40 || velocity >= 400) {
+      _changeMonth(-1);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final sp = context.watch<ScheduleProvider>();
@@ -124,62 +136,69 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      child: AppCard(
-        radius: 22,
-        padding: const EdgeInsets.fromLTRB(10, 14, 10, 10),
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-              child: Row(
-                children: [
-                  GestureDetector(
-                    onTap: _showYearMonthPicker,
-                    child: Text(
-                      '$year年$month月',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.2,
-                        color: t.ink,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onHorizontalDragStart: (_) => _swipeDx = 0,
+        onHorizontalDragUpdate: (details) => _swipeDx += details.delta.dx,
+        onHorizontalDragEnd: _onCalendarSwipeEnd,
+        onHorizontalDragCancel: () => _swipeDx = 0,
+        child: AppCard(
+          radius: 22,
+          padding: const EdgeInsets.fromLTRB(10, 14, 10, 10),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                child: Row(
+                  children: [
+                    GestureDetector(
+                      onTap: _showYearMonthPicker,
+                      child: Text(
+                        '$year年$month月',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.2,
+                          color: t.ink,
+                        ),
                       ),
                     ),
-                  ),
-                  const Spacer(),
-                  Row(
-                    children: [
-                      _navBtn(context, AppIcons.chevLeft, () => _changeMonth(-1)),
-                      const SizedBox(width: 4),
-                      _navBtn(context, AppIcons.chevRight, () => _changeMonth(1)),
-                    ],
-                  ),
-                ],
+                    const Spacer(),
+                    Row(
+                      children: [
+                        _navBtn(context, AppIcons.chevLeft, () => _changeMonth(-1)),
+                        const SizedBox(width: 4),
+                        _navBtn(context, AppIcons.chevRight, () => _changeMonth(1)),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 5),
-              child: Row(
-                children: ['一', '二', '三', '四', '五', '六', '日']
-                    .map((w) => Expanded(
-                          child: Center(
-                            child: Text(
-                              w,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                                color: t.ink3,
+              Padding(
+                padding: const EdgeInsets.only(bottom: 5),
+                child: Row(
+                  children: ['一', '二', '三', '四', '五', '六', '日']
+                      .map((w) => Expanded(
+                            child: Center(
+                              child: Text(
+                                w,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: t.ink3,
+                                ),
                               ),
                             ),
-                          ),
-                        ))
-                    .toList(),
+                          ))
+                      .toList(),
+                ),
               ),
-            ),
-            for (var w = 0; w < weekCount; w++) ...[
-              if (w > 0) Divider(height: 1, thickness: 1, color: t.line2),
-              _buildWeek(context, sp, firstDay, leading, month, year, w),
+              for (var w = 0; w < weekCount; w++) ...[
+                if (w > 0) Divider(height: 1, thickness: 1, color: t.line2),
+                _buildWeek(context, sp, firstDay, leading, month, year, w),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

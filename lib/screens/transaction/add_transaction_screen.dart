@@ -30,6 +30,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   final _amountController = TextEditingController();
   final _categoryNoteController = TextEditingController();
   final _noteController = TextEditingController();
+  final _categoryScrollController = ScrollController();
   late DateTime _selectedDate;
 
   @override
@@ -65,11 +66,18 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     }
   }
 
+  void _resetCategoryScroll() {
+    if (_categoryScrollController.hasClients) {
+      _categoryScrollController.jumpTo(0);
+    }
+  }
+
   @override
   void dispose() {
     _amountController.dispose();
     _categoryNoteController.dispose();
     _noteController.dispose();
+    _categoryScrollController.dispose();
     super.dispose();
   }
 
@@ -189,7 +197,10 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                 _selectedCategoryId = null;
               });
               WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted) _ensureSelectedCategory();
+                if (mounted) {
+                  _resetCategoryScroll();
+                  _ensureSelectedCategory();
+                }
               });
             }),
             _typeBtn(context, '收入', isIncome, () {
@@ -199,7 +210,10 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                 _selectedCategoryId = null;
               });
               WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted) _ensureSelectedCategory();
+                if (mounted) {
+                  _resetCategoryScroll();
+                  _ensureSelectedCategory();
+                }
               });
             }),
           ],
@@ -344,27 +358,59 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
               ),
             )
           else
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              padding: EdgeInsets.zero,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 5,
-                mainAxisSpacing: 6,
-                crossAxisSpacing: 6,
-                mainAxisExtent: 72,
-              ),
-              itemCount: categories.length,
-              itemBuilder: (context, index) {
-                return _buildCategoryTile(
-                  context,
-                  category: categories[index],
-                  index: index,
-                  cp: cp,
-                );
-              },
-            ),
+            _buildCategoryGrid(context, categories, cp),
         ],
+      ),
+    );
+  }
+
+  Widget _buildCategoryGrid(
+    BuildContext context,
+    List<Category> categories,
+    CategoryProvider cp,
+  ) {
+    const columns = 5;
+    const visibleRows = 4;
+    const tileExtent = 72.0;
+    const spacing = 6.0;
+    final rowCount = (categories.length / columns).ceil();
+    final visibleRowCount = rowCount < visibleRows ? rowCount : visibleRows;
+    final height = visibleRowCount * tileExtent + (visibleRowCount - 1) * spacing;
+    final scrollable = rowCount > visibleRows;
+    final grid = GridView.builder(
+      controller: _categoryScrollController,
+      shrinkWrap: !scrollable,
+      physics: scrollable
+          ? const ClampingScrollPhysics()
+          : const NeverScrollableScrollPhysics(),
+      padding: EdgeInsets.zero,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: columns,
+        mainAxisSpacing: spacing,
+        crossAxisSpacing: spacing,
+        mainAxisExtent: tileExtent,
+      ),
+      itemCount: categories.length,
+      itemBuilder: (context, index) {
+        return _buildCategoryTile(
+          context,
+          category: categories[index],
+          index: index,
+          cp: cp,
+        );
+      },
+    );
+    if (!scrollable) {
+      return SizedBox(height: height, child: grid);
+    }
+    return SizedBox(
+      height: height,
+      child: Scrollbar(
+        controller: _categoryScrollController,
+        thumbVisibility: true,
+        radius: const Radius.circular(999),
+        thickness: 4,
+        child: grid,
       ),
     );
   }

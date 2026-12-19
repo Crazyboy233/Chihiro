@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// 主题配套选色板（添加日程 16 色 / 新建打卡目标 15 色）。
-/// 数据来自 design-ui/ 三套总览；深色使用对应提亮色板，玻璃材质沿用同主题色板。
+/// 数据来自历史主题设计稿（原设计文件已删除）；深色使用对应提亮色板，玻璃材质沿用同主题色板。
 class AppSwatch {
   final String hex;
   final Color color;

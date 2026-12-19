@@ -5,7 +5,6 @@ class Schedule {
   String startTime;
   String? endTime;
   String? reminderTime;
-  int? categoryId;
   int isAllDay;
   String? calendarEventId;
   String? color;
@@ -19,7 +18,6 @@ class Schedule {
     required this.startTime,
     this.endTime,
     this.reminderTime,
-    this.categoryId,
     this.isAllDay = 0,
     this.calendarEventId,
     this.color,
@@ -35,7 +33,6 @@ class Schedule {
       'start_time': startTime,
       'end_time': endTime,
       'reminder_time': reminderTime,
-      'category_id': categoryId,
       'is_all_day': isAllDay,
       'calendar_event_id': calendarEventId,
       'color': color,
@@ -52,7 +49,6 @@ class Schedule {
       startTime: map['start_time'],
       endTime: map['end_time'],
       reminderTime: map['reminder_time'],
-      categoryId: map['category_id'],
       isAllDay: map['is_all_day'] ?? 0,
       calendarEventId: map['calendar_event_id'],
       color: map['color'],

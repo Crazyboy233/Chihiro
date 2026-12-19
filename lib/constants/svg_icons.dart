@@ -1,4 +1,4 @@
-// AUTO-GENERATED from design-ui/ui-theme-gallery.html symbols (Lucide ISC + custom line icons).
+// AUTO-GENERATED from historical theme design symbols (Lucide ISC + custom line icons; source design files removed).
 class SvgIconPath {
   final String d;
   final bool fill;

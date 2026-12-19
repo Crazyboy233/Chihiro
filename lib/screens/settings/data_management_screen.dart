@@ -169,12 +169,7 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
         },
       );
     } else {
-      result = await DataBackup.importFromFile(
-        filePath,
-        currentAccountId: ap.currentAccount!.id,
-        currentBookId: bp.currentBook!.id,
-        onBooksChanged: () async {},
-      );
+      result = await DataBackup.importFromFile(filePath);
     }
 
     await context.read<CategoryProvider>().loadCategories();

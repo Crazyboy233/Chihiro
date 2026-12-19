@@ -26,7 +26,9 @@ class CategoryProvider extends ChangeNotifier {
   }
 
   Future<void> addCategory(Category category) async {
-    await DatabaseService.instance.insertCategory(category);
+    await DatabaseService.instance.insertCategory(
+      category.copyWith(isDefault: 0),
+    );
     await loadCategories();
   }
 

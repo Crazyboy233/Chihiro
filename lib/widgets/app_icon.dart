@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../constants/svg_icons.dart';
 
-/// 线性 SVG 图标（24 网格，1.75 描边），数据来自 design-ui 的符号定义。
+/// 线性 SVG 图标（24 网格，1.75 描边），数据来自历史设计稿的符号定义（Lucide ISC）。
 class AppIcon extends StatelessWidget {
   final String name;
   final double size;

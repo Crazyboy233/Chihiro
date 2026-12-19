@@ -22,8 +22,7 @@ class DataBackup {
 
   // 账号级表（日程、打卡）
   static const List<String> _accountTables = [
-    'schedule_categories', 'schedules',
-    'habit_goals', 'habit_records',
+    'schedules', 'habit_goals', 'habit_records',
   ];
 
   // ============================================================
@@ -40,7 +39,7 @@ class DataBackup {
 
     return await openDatabase(
       dbPath,
-      version: 3,
+      version: DBHelper.bookDbVersion,
       readOnly: true,
     );
   }
@@ -124,7 +123,8 @@ class DataBackup {
     final accountDbPath = await DBHelper.getAccountDbPath(accountId);
     Map<String, List<Map<String, dynamic>>> accountTables = {};
     if (File(accountDbPath).existsSync()) {
-      final accDb = await openDatabase(accountDbPath, version: 1, readOnly: true);
+      final accDb = await openDatabase(accountDbPath,
+          version: DBHelper.accountDbVersion, readOnly: true);
       try {
         accountTables = await _readTables(accDb, _accountTables);
       } finally {
@@ -158,58 +158,31 @@ class DataBackup {
   // 导入（自动识别类型）
   // ============================================================
 
-  /// 导入 JSON 备份文件到当前活跃账本。
-  /// 自动识别文件类型：
-  /// - 旧版（无 type 字段）→ 当作单个账本导入
-  /// - type=book → 单账本导入
-  /// - type=account → 批量创建账本并导入
+  /// 导入 JSON 备份文件到当前活跃账本（仅支持单账本 / 旧版备份）。
+  /// 账号级备份请走 [importAccountBackup]。
   /// 返回结果描述文本
-  static Future<String> importFromFile(String filePath, {
-    required int currentAccountId,
-    required int currentBookId,
-    required Future<void> Function() onBooksChanged,
-  }) async {
+  static Future<String> importFromFile(String filePath) async {
     final file = File(filePath);
     if (!await file.exists()) throw Exception('文件不存在: $filePath');
 
     final content = await file.readAsString(encoding: utf8);
     final data = jsonDecode(content) as Map<String, dynamic>;
     final type = data['type'] as String?;
-    final tablesRaw = data['tables'];
+
+    if (type == _backupTypeAccount) {
+      throw Exception('该文件是账号级备份，请使用账号备份导入流程（importAccountBackup）');
+    }
 
     final db = await DBHelper.instance.database;
 
-    if (type == _backupTypeAccount) {
-      // ===== 账号级导入 =====
-      final books = data['books'] as List<dynamic>?;
-      if (books == null || books.isEmpty) throw Exception('账号备份中没有账本数据');
-
-      int totalInserted = 0;
-      int totalMerged = 0;
-
-      for (final bookData in books) {
-        final bookMap = bookData as Map<String, dynamic>;
-        final tables = bookMap['tables'] as Map<String, dynamic>?;
-        if (tables == null) continue;
-
-        // 查找是否存在同名账本，否则创建新账本
-        // 注：这里需要调用 BookService，为了避免循环依赖，通过回调处理
-        // 实际上导入时应当由 DataManagementScreen 配合 BookProvider 来完成账本匹配
-        // 这里简化：将当前活跃账号下所有账本数据导入当前活跃账本
-        final result = await _importTables(db, tables);
-        totalInserted += result['inserted'] as int;
-        totalMerged += result['merged'] as int;
-      }
-
-      return '$totalInserted 条新增 / $totalMerged 条合并';
-    }
-
     // ===== 单账本 / 旧版导入 =====
-    final tables = (tablesRaw ?? data['tables']) as Map<String, dynamic>?;
+    final tables = data['tables'] as Map<String, dynamic>?;
     if (tables == null) throw Exception('文件格式不正确，缺少 tables 字段');
 
     final result = await _importTables(db, tables);
-    return '${result['inserted']} 条新增 / ${result['merged']} 条合并';
+    final skipped = result['skipped'] ?? 0;
+    return '${result['inserted']} 条新增 / ${result['merged']} 条合并'
+        '${skipped > 0 ? ' / $skipped 条跳过' : ''}';
   }
 
   /// 账号级导入 —— 将每个账本的数据导入到对应的新账本中
@@ -235,52 +208,62 @@ class DataBackup {
 
     int totalInserted = 0;
     int totalMerged = 0;
+    int totalSkipped = 0;
     final results = <String>[];
 
-    for (final bookData in books) {
-      final bookMap = bookData as Map<String, dynamic>;
-      final bookName = bookMap['name'] as String? ?? '未命名账本';
-      final tables = bookMap['tables'] as Map<String, dynamic>?;
-      if (tables == null) continue;
+    try {
+      for (final bookData in books) {
+        final bookMap = bookData as Map<String, dynamic>;
+        final bookName = bookMap['name'] as String? ?? '未命名账本';
+        final tables = bookMap['tables'] as Map<String, dynamic>?;
+        if (tables == null) continue;
 
-      // 创建新账本
-      int newBookId;
-      try {
-        newBookId = await createBook(bookName);
-      } catch (e) {
-        results.add('「$bookName」创建失败: $e');
-        continue;
+        // 创建新账本
+        int newBookId;
+        try {
+          newBookId = await createBook(bookName);
+        } catch (e) {
+          results.add('「$bookName」创建失败: $e');
+          continue;
+        }
+
+        // 切换到该账本的 DB 导入数据
+        await DBHelper.instance.setActiveBook(newBookId);
+        final db = await DBHelper.instance.database;
+        final result = await _importTables(db, tables);
+        final ins = result['inserted'] as int;
+        final mg = result['merged'] as int;
+        final sk = result['skipped'] ?? 0;
+        totalInserted += ins;
+        totalMerged += mg;
+        totalSkipped += sk;
+        results.add('「$bookName」: $ins 新增 / $mg 合并${sk > 0 ? ' / $sk 跳过' : ''}');
       }
 
-      // 切换到该账本的 DB 导入数据
-      await DBHelper.instance.setActiveBook(newBookId);
-      final db = await DBHelper.instance.database;
-      final result = await _importTables(db, tables);
-      final ins = result['inserted'] as int;
-      final mg = result['merged'] as int;
-      totalInserted += ins;
-      totalMerged += mg;
-      results.add('「$bookName」: $ins 新增 / $mg 合并');
-    }
-
-    // 导入账号级数据（日程、打卡）到账号 DB
-    final accountTables = data['account_tables'] as Map<String, dynamic>?;
-    if (accountTables != null && accountTables.isNotEmpty) {
-      try {
-        final accDb = await DBHelper.instance.accountDatabase;
-        final result = await _importTables(accDb, accountTables);
-        totalInserted += result['inserted'] as int;
-        totalMerged += result['merged'] as int;
-        results.add('日程打卡: ${result['inserted']} 新增 / ${result['merged']} 合并');
-      } catch (e) {
-        results.add('日程打卡导入失败: $e');
+      // 导入账号级数据（日程、打卡）到账号 DB
+      final accountTables = data['account_tables'] as Map<String, dynamic>?;
+      if (accountTables != null && accountTables.isNotEmpty) {
+        try {
+          final accDb = await DBHelper.instance.accountDatabase;
+          final result = await _importTables(accDb, accountTables);
+          final ins = result['inserted'] as int;
+          final mg = result['merged'] as int;
+          final sk = result['skipped'] ?? 0;
+          totalInserted += ins;
+          totalMerged += mg;
+          totalSkipped += sk;
+          results.add('日程打卡: $ins 新增 / $mg 合并${sk > 0 ? ' / $sk 跳过' : ''}');
+        } catch (e) {
+          results.add('日程打卡导入失败: $e');
+        }
       }
+
+      return '${results.join('\n')}\n合计 $totalInserted 新增 / $totalMerged 合并'
+          '${totalSkipped > 0 ? ' / $totalSkipped 跳过' : ''}';
+    } finally {
+      // 导入完成后切回原来的活跃账本（异常时同样恢复）
+      await DBHelper.instance.setActiveBook(currentBookId);
     }
-
-    // 导入完成后切回原来的活跃账本
-    await DBHelper.instance.setActiveBook(currentBookId);
-
-    return '${results.join('\n')}\n合计 $totalInserted 新增 / $totalMerged 合并';
   }
 
   /// 获取备份文件的书名（用于 UI 提示），无法解析则返回 null
@@ -324,6 +307,7 @@ class DataBackup {
     final Map<String, Map<int, int>> idMappings = {};
     int inserted = 0;
     int merged = 0;
+    int skipped = 0;
 
     // 默认分类映射
     final defaultByKey = <String, Map<String, Object>>{
@@ -339,19 +323,6 @@ class DataBackup {
         final existingByKey = <String, int>{};
         for (final e in allRows) {
           existingByKey['${e['name']}__${e['type']}'] = e['id'] as int;
-        }
-
-        final fallbackIds = <String, int>{};
-        for (final type in const ['expense', 'income']) {
-          final key = '其他__$type';
-          if (existingByKey.containsKey(key)) {
-            fallbackIds[type] = existingByKey[key]!;
-          } else if (defaultByKey.containsKey(key)) {
-            final newId =
-                await txn.insert('categories', Map<String, dynamic>.from(defaultByKey[key]!));
-            fallbackIds[type] = newId;
-            existingByKey[key] = newId;
-          }
         }
 
         final categoryMapping = <int, int>{};
@@ -371,14 +342,27 @@ class DataBackup {
             continue;
           }
 
-          if (!allowedKeys.contains(key)) {
-            final fallbackId = fallbackIds[type == 'income' ? 'income' : 'expense'];
-            if (fallbackId != null) categoryMapping[oldId] = fallbackId;
+          if (allowedKeys.contains(key)) {
+            final d = defaultByKey[key]!;
+            final newId = await txn.insert('categories', Map<String, dynamic>.from(d));
+            categoryMapping[oldId] = newId;
+            existingByKey[key] = newId;
+            inserted++;
             continue;
           }
 
-          final d = defaultByKey[key]!;
-          final newId = await txn.insert('categories', Map<String, dynamic>.from(d));
+          // 自定义分类：保留为独立分类（is_default 固定为 0），不重定向到「其他」
+          final custom = Map<String, dynamic>.from(map);
+          custom.remove('id');
+          custom['name'] = name;
+          custom['type'] = type;
+          final icon = (custom['icon'] as String?)?.trim() ?? '';
+          custom['icon'] = icon.isEmpty ? '📦' : icon;
+          final color = (custom['color'] as String?)?.trim() ?? '';
+          custom['color'] = color.isEmpty ? '#64748B' : color;
+          custom['is_default'] = 0;
+          custom['sort_order'] = custom['sort_order'] ?? 0;
+          final newId = await txn.insert('categories', custom);
           categoryMapping[oldId] = newId;
           existingByKey[key] = newId;
           inserted++;
@@ -386,13 +370,35 @@ class DataBackup {
         idMappings['categories'] = categoryMapping;
       }
 
-      // ===== 其余主表（schedule_categories, habit_goals） =====
-      for (final table in ['schedule_categories', 'habit_goals']) {
-        if (table == 'categories') continue;
+      // 本地「其他」分类兜底 id（仅账本库有 categories 表；明细外键映射缺失时使用）
+      final localFallback = <String, int>{};
+      final hasCategories = (await txn.rawQuery(
+              "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'categories'"))
+          .isNotEmpty;
+      if (hasCategories) {
+        for (final type in const ['expense', 'income']) {
+          final rows = await txn.query(
+            'categories',
+            columns: ['id'],
+            where: 'name = ? AND type = ?',
+            whereArgs: ['其他', type],
+            limit: 1,
+          );
+          if (rows.isNotEmpty) {
+            localFallback[type] = rows.first['id'] as int;
+          }
+        }
+      }
+
+      // ===== 其余主表（habit_goals；旧备份中的 schedule_categories 已下线，直接忽略） =====
+      for (final table in ['habit_goals']) {
         final rows = tables[table] as List<dynamic>?;
         if (rows == null || rows.isEmpty) continue;
 
-        final existingRows = await txn.query(table);
+        final existingRows = <Map<String, dynamic>>[
+          for (final row in await txn.query(table))
+            Map<String, dynamic>.from(row),
+        ];
         final mapping = <int, int>{};
 
         for (final row in rows) {
@@ -409,6 +415,9 @@ class DataBackup {
             copy.remove('id');
             final newId = await txn.insert(table, copy);
             mapping[oldId] = newId;
+            final stored = Map<String, dynamic>.from(copy);
+            stored['id'] = newId;
+            existingRows.add(stored);
             inserted++;
           }
         }
@@ -425,22 +434,92 @@ class DataBackup {
         final mapping = idMappings[masterTable] ?? {};
         final fkColumn = _getFkColumnForDetail(table);
 
+        final existingRows = await txn.query(table);
+        final existingKeys = <String>{
+          for (final existing in existingRows)
+            _detailRowKey(table, Map<String, dynamic>.from(existing)),
+        };
+
         for (final row in rows) {
           final map = Map<String, dynamic>.from(row as Map);
           map.remove('id');
-          if (fkColumn != null && map[fkColumn] != null) {
+
+          if (table == 'schedules') {
+            // 旧备份可能带已下线的 category_id，导入时丢弃
+            map.remove('category_id');
+          } else if (table == 'transactions') {
+            // 分类映射缺失（备份缺 categories 或引用损坏）时归到本地同类型「其他」
+            final oldFk = map['category_id'];
+            int? newFk = oldFk is int ? mapping[oldFk] : null;
+            newFk ??= localFallback[
+                    map['type'] == 'income' ? 'income' : 'expense'] ??
+                localFallback['expense'];
+            if (newFk == null) {
+              skipped++;
+              continue;
+            }
+            map['category_id'] = newFk;
+          } else if (table == 'habit_records') {
+            // 打卡目标映射缺失（目标被跳过或引用损坏）时丢弃该记录
+            final oldFk = map['goal_id'];
+            final newFk = oldFk is int ? mapping[oldFk] : null;
+            if (newFk == null) {
+              skipped++;
+              continue;
+            }
+            map['goal_id'] = newFk;
+          } else if (fkColumn != null && map[fkColumn] != null) {
             final oldFk = map[fkColumn] as int;
             if (mapping[oldFk] != null) {
               map[fkColumn] = mapping[oldFk]!;
             }
           }
+
+          final key = _detailRowKey(table, map);
+          if (existingKeys.contains(key)) {
+            merged++;
+            continue;
+          }
           await txn.insert(table, map);
+          existingKeys.add(key);
           inserted++;
         }
       }
     });
 
-    return {'inserted': inserted, 'merged': merged};
+    return {'inserted': inserted, 'merged': merged, 'skipped': skipped};
+  }
+
+  /// 明细表自然键（便于导入去重；需在所在表的 FK 映射为本地 id 后调用）
+  static String _detailRowKey(String table, Map<String, dynamic> row) {
+    switch (table) {
+      case 'transactions':
+        final amount = row['amount'];
+        final amountKey = amount is num
+            ? (amount * 100).round()
+            : amount;
+        return jsonEncode([
+          row['type'],
+          row['category_id'],
+          amountKey,
+          row['date'],
+          row['category_note'],
+          row['note'],
+          row['created_at'],
+        ]);
+      case 'schedules':
+        return jsonEncode([
+          row['title'],
+          row['start_time'],
+          row['end_time'],
+          row['is_all_day'] ?? 0,
+          row['created_at'],
+        ]);
+      case 'habit_records':
+        return jsonEncode([row['goal_id'], row['date']]);
+      default:
+        return jsonEncode(row.values.toList());
+    }
   }
 
   static int? _findExistingIdInMemory(
@@ -450,9 +529,6 @@ class DataBackup {
       switch (table) {
         case 'categories':
           match = a['name'] == existing['name'] && a['type'] == existing['type'];
-          break;
-        case 'schedule_categories':
-          match = a['name'] == existing['name'];
           break;
         case 'habit_goals':
           match = a['name'] == existing['name'] && a['start_date'] == existing['start_date'];
@@ -467,8 +543,6 @@ class DataBackup {
     switch (table) {
       case 'transactions':
         return 'categories';
-      case 'schedules':
-        return 'schedule_categories';
       case 'habit_records':
         return 'habit_goals';
       default:
@@ -479,8 +553,6 @@ class DataBackup {
   static String? _getFkColumnForDetail(String table) {
     switch (table) {
       case 'transactions':
-        return 'category_id';
-      case 'schedules':
         return 'category_id';
       case 'habit_records':
         return 'goal_id';

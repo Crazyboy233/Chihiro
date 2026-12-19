@@ -13,6 +13,12 @@ class DBHelper {
   static int? _activeAccountId;
   static bool _isFfiInitialized = false;
 
+  /// 账本级数据库版本号（v4：一次性分类修复迁移 + 索引）
+  static const int bookDbVersion = 4;
+
+  /// 账号级数据库版本号（v4：日程/打卡索引；v5：清理遗留 schedule_categories）
+  static const int accountDbVersion = 5;
+
   DBHelper._init();
 
   // 支出分类（按 sort_order 升序排列）
@@ -140,7 +146,8 @@ class DBHelper {
 
     _activeDatabase = await openDatabase(
       dbPath,
-      version: 3,
+      version: bookDbVersion,
+      onConfigure: _onConfigureDB,
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
       onOpen: _onOpenDB,
@@ -185,7 +192,8 @@ class DBHelper {
 
     _activeAccountDb = await openDatabase(
       dbPath,
-      version: 3,
+      version: accountDbVersion,
+      onConfigure: _onConfigureDB,
       onCreate: _createAccountDB,
       onUpgrade: _upgradeAccountDB,
     );
@@ -203,10 +211,23 @@ class DBHelper {
     if (accDb == null) return;
 
     try {
-      for (final table in ['schedule_categories', 'schedules', 'habit_goals', 'habit_records']) {
+      // schedule_categories 已下线，不再迁移；schedules 去掉废弃的 category_id 列
+      for (final table in ['schedules', 'habit_goals', 'habit_records']) {
         final rows = await bookDb.query(table);
         for (final row in rows) {
-          await accDb.insert(table, row,
+          final data = Map<String, dynamic>.from(row);
+          if (table == 'schedules') data.remove('category_id');
+          if (table == 'habit_records') {
+            final goalRows = await accDb.query(
+              'habit_goals',
+              columns: ['id'],
+              where: 'id = ?',
+              whereArgs: [data['goal_id']],
+              limit: 1,
+            );
+            if (goalRows.isEmpty) continue;
+          }
+          await accDb.insert(table, data,
               conflictAlgorithm: ConflictAlgorithm.ignore);
         }
       }
@@ -215,15 +236,6 @@ class DBHelper {
 
   Future<void> _createAccountDB(Database db, int version) async {
     await db.execute('''
-      CREATE TABLE schedule_categories (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        name TEXT NOT NULL,
-        color TEXT NOT NULL,
-        icon TEXT NOT NULL
-      )
-    ''');
-
-    await db.execute('''
       CREATE TABLE schedules (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         title TEXT NOT NULL,
@@ -231,13 +243,11 @@ class DBHelper {
         start_time TEXT NOT NULL,
         end_time TEXT,
         reminder_time TEXT,
-        category_id INTEGER,
         is_all_day INTEGER DEFAULT 0,
         calendar_event_id TEXT,
         color TEXT,
         created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL,
-        FOREIGN KEY (category_id) REFERENCES schedule_categories (id)
+        updated_at TEXT NOT NULL
       )
     ''');
 
@@ -270,6 +280,17 @@ class DBHelper {
         FOREIGN KEY (goal_id) REFERENCES habit_goals (id)
       )
     ''');
+
+    await _createAccountIndexes(db);
+  }
+
+  Future<void> _createAccountIndexes(Database db) async {
+    await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_habit_records_goal_date ON habit_records(goal_id, date)');
+    await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_schedules_start_time ON schedules(start_time)');
+    await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_habit_goals_active_created ON habit_goals(is_active, created_at)');
   }
 
   Future<void> _upgradeAccountDB(Database db, int oldVersion, int newVersion) async {
@@ -277,6 +298,67 @@ class DBHelper {
       // 已移除功能遗留的旧表直接删除（数据不可恢复）
       await db.execute('DROP TABLE IF EXISTS countdown_days');
     }
+    if (oldVersion < 4) {
+      await _createAccountIndexes(db);
+    }
+    if (oldVersion < 5) {
+      await _dropLegacyScheduleCategory(db);
+    }
+  }
+
+  /// v5 一次性清理：下线遗留的 schedule_categories 表，
+  /// 并重建 schedules 去除 category_id 列及其外键（SQLite 无法直接删除列约束）。
+  Future<void> _dropLegacyScheduleCategory(Database db) async {
+    final tableRows = await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'schedules'");
+    if (tableRows.isNotEmpty) {
+      final info = await db.rawQuery('PRAGMA table_info(schedules)');
+      final existingCols =
+          info.map((r) => r['name'] as String).toSet();
+
+      await db.execute('''
+        CREATE TABLE schedules_new (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          title TEXT NOT NULL,
+          description TEXT,
+          start_time TEXT NOT NULL,
+          end_time TEXT,
+          reminder_time TEXT,
+          is_all_day INTEGER DEFAULT 0,
+          calendar_event_id TEXT,
+          color TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )
+      ''');
+
+      const targetCols = [
+        'id',
+        'title',
+        'description',
+        'start_time',
+        'end_time',
+        'reminder_time',
+        'is_all_day',
+        'calendar_event_id',
+        'color',
+        'created_at',
+        'updated_at',
+      ];
+      final copyCols = targetCols.where(existingCols.contains).toList();
+      final colList = copyCols.join(', ');
+      await db.execute(
+          'INSERT INTO schedules_new ($colList) SELECT $colList FROM schedules');
+      await db.execute('DROP TABLE schedules');
+      await db.execute('ALTER TABLE schedules_new RENAME TO schedules');
+      await _createAccountIndexes(db);
+    }
+    await db.execute('DROP TABLE IF EXISTS schedule_categories');
+    // 清理历史孤儿打卡记录（旧版删除打卡目标时未删关联记录）
+    await db.delete(
+      'habit_records',
+      where: 'goal_id NOT IN (SELECT id FROM habit_goals)',
+    );
   }
 
   // ------- 数据库访问 -------
@@ -287,6 +369,11 @@ class DBHelper {
   }
 
   // ------- 初始化与建表 -------
+
+  /// 每个数据库连接都需要单独开启外键约束（SQLite 的 PRAGMA 不跨连接保存）
+  Future<void> _onConfigureDB(Database db) async {
+    await db.execute('PRAGMA foreign_keys = ON');
+  }
 
   static Future<void> _initFFI() async {
     if (_isFfiInitialized) return;
@@ -322,6 +409,21 @@ class DBHelper {
         await db.execute('ALTER TABLE habit_goals ADD COLUMN custom_interval_days INTEGER');
       } catch (e) {}
     }
+    if (oldVersion < 4) {
+      await _repairCategoriesV4(db);
+      await _createBookIndexes(db);
+    }
+  }
+
+  Future<void> _createBookIndexes(Database db) async {
+    await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_transactions_date_created ON transactions(date, created_at)');
+    await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_transactions_category_date ON transactions(category_id, date)');
+    await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_transactions_type_date ON transactions(type, date)');
+    await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_categories_type_sort ON categories(type, sort_order)');
   }
 
   Future<void> _createDB(Database db, int version) async {
@@ -353,129 +455,180 @@ class DBHelper {
     ''');
 
     await insertDefaultCategories(db);
+    await _createBookIndexes(db);
   }
 
   // ============ 默认分类初始化与同步 ============
-  // （与旧版逻辑完全一致，只是作用域从"全局 DB"变为"当前账本 DB"）
 
+  /// 确保逻辑：只补齐缺失的内置默认分类与「其他」，不删除、不重定向、
+  /// 不覆盖已有分类字段（历史清理与去重已移至 v4 一次性迁移 [_repairCategoriesV4]）。
   Future<void> ensureDefaultCategories(Database db) async {
-    // ---------- 1) 清理历史错误数据 ----------
-    await db.delete(
-      'categories',
-      where: 'name IN (?, ?) AND type = ?',
-      whereArgs: ['补助', '补偿', 'expense'],
-    );
+    await db.transaction((txn) async {
+      await _ensureFallbackCategories(txn);
 
-    // ---------- 2) 去重：同 name+type 保留 id 最小那条 ----------
-    final duplicateCheck = await db.rawQuery('''
-      SELECT name, type, MIN(id) AS keep_id
-      FROM categories
-      GROUP BY name, type
-      HAVING COUNT(*) > 1
-    ''');
-    for (final row in duplicateCheck) {
-      await db.delete(
-        'categories',
-        where: 'name = ? AND type = ? AND id != ?',
-        whereArgs: [row['name'] as String, row['type'] as String, row['keep_id'] as int],
-      );
-    }
+      final rows = await txn.query('categories', columns: ['name', 'type']);
+      final existingKeys = <String>{
+        for (final row in rows) '${row['name']}__${row['type']}',
+      };
 
-    // ---------- 3) 白名单集合 ----------
-    final allowedKeys = <String>{
-      for (final c in defaultCategories) '${c['name']}__${c['type']}',
-    };
+      for (final category in defaultCategories) {
+        final key = '${category['name']}__${category['type']}';
+        if (existingKeys.contains(key)) continue;
+        await txn.insert('categories', Map<String, dynamic>.from(category));
+        existingKeys.add(key);
+      }
+    });
+  }
 
-    // ---------- 4) 确保「其他」分类存在 ----------
+  /// 确保 expense / income 的「其他」分类存在，返回 type → id 映射
+  Future<Map<String, int>> _ensureFallbackCategories(DatabaseExecutor db) async {
+    final result = <String, int>{};
     for (final type in const ['expense', 'income']) {
       const name = '其他';
       final existing = await db.query(
         'categories',
+        columns: ['id'],
         where: 'name = ? AND type = ?',
         whereArgs: [name, type],
         limit: 1,
       );
-      if (existing.isEmpty) {
-        final defaultList =
-            type == 'expense' ? _defaultExpenseCategories : _defaultIncomeCategories;
-        final fallback = defaultList.firstWhere((c) => c['name'] == name,
-            orElse: () => defaultList.last);
-        await db.insert('categories', fallback);
+      if (existing.isNotEmpty) {
+        result[type] = existing.first['id'] as int;
+        continue;
       }
+      final defaultList =
+          type == 'expense' ? _defaultExpenseCategories : _defaultIncomeCategories;
+      final fallback = defaultList.firstWhere((c) => c['name'] == name,
+          orElse: () => defaultList.last);
+      final id = await db.insert('categories', Map<String, dynamic>.from(fallback));
+      result[type] = id;
     }
+    return result;
+  }
 
-    // ---------- 5) 查询「其他」分类 id ----------
-    final fallbackRows = await db.query(
+  /// v4 一次性分类修复（在 onUpgrade 的事务内执行，不要嵌套 transaction）：
+  /// 1. 清理历史误写入 expense 的「补助 / 补偿」，关联流水重定向到「其他」
+  /// 2. 同 name+type 去重，保留 id 最小者，关联流水重定向到保留项
+  /// 3. 保留自定义分类（不再按内置白名单删除），并校正 is_default 标记
+  /// 4. 补齐缺失的内置默认分类，同步一次内置分类的 icon / color（不改 sort_order）
+  Future<void> _repairCategoriesV4(Database db) async {
+    // 1) 确保「其他」存在，作为重定向兜底
+    final fallbackByType = await _ensureFallbackCategories(db);
+
+    // 2) 清理历史错误分类
+    final wrongRows = await db.query(
       'categories',
-      where: 'name = ? AND (type = ? OR type = ?)',
-      whereArgs: ['其他', 'expense', 'income'],
+      columns: ['id'],
+      where: 'name IN (?, ?) AND type = ?',
+      whereArgs: ['补助', '补偿', 'expense'],
     );
-    final fallbackByType = <String, int>{};
-    for (final r in fallbackRows) {
-      fallbackByType[r['type'] as String] = r['id'] as int;
-    }
-
-    // ---------- 6) 清理非白名单分类 ----------
-    final existingCategories = await db.rawQuery('SELECT id, name, type FROM categories');
-    final toDeleteIds = <int>[];
-    final redirects = <int, int>{};
-
-    for (final row in existingCategories) {
-      final key = '${row['name']}__${row['type']}';
-      if (allowedKeys.contains(key)) continue;
-
-      final oldId = row['id'] as int;
-      final type = row['type'] as String;
-      final fallbackId = fallbackByType[type == 'income' ? 'income' : 'expense'];
-      if (fallbackId != null && fallbackId != oldId) {
-        redirects[oldId] = fallbackId;
+    final wrongIds = wrongRows.map((r) => r['id'] as int).toList();
+    if (wrongIds.isNotEmpty) {
+      final placeholders = List.filled(wrongIds.length, '?').join(',');
+      final fallbackId = fallbackByType['expense'];
+      if (fallbackId != null) {
+        await db.update(
+          'transactions',
+          {'category_id': fallbackId},
+          where: 'category_id IN ($placeholders)',
+          whereArgs: wrongIds,
+        );
       }
-      toDeleteIds.add(oldId);
-    }
-
-    for (final entry in redirects.entries) {
-      await db.update(
-        'transactions',
-        {'category_id': entry.value},
-        where: 'category_id = ?',
-        whereArgs: [entry.key],
-      );
-    }
-
-    if (toDeleteIds.isNotEmpty) {
-      final placeholders = List.filled(toDeleteIds.length, '?').join(',');
       await db.delete(
         'categories',
         where: 'id IN ($placeholders)',
-        whereArgs: toDeleteIds,
+        whereArgs: wrongIds,
       );
     }
 
-    // ---------- 7) 确保白名单分类全部存在且字段同步 ----------
-    for (final category in defaultCategories) {
-      final name = category['name'] as String;
-      final type = category['type'] as String;
-      final rows = await db.query(
-        'categories',
-        where: 'name = ? AND type = ?',
-        whereArgs: [name, type],
-        limit: 1,
+    // 3) 同 name+type 去重，保留 id 最小者
+    final duplicateGroups = await db.rawQuery('''
+      SELECT name, type, MIN(id) AS keep_id, GROUP_CONCAT(id) AS ids
+      FROM categories
+      GROUP BY name, type
+      HAVING COUNT(*) > 1
+    ''');
+    for (final row in duplicateGroups) {
+      final keepId = row['keep_id'] as int;
+      final ids = (row['ids'] as String)
+          .split(',')
+          .map((e) => int.parse(e))
+          .where((id) => id != keepId)
+          .toList();
+      if (ids.isEmpty) continue;
+      final placeholders = List.filled(ids.length, '?').join(',');
+      await db.update(
+        'transactions',
+        {'category_id': keepId},
+        where: 'category_id IN ($placeholders)',
+        whereArgs: ids,
       );
-      if (rows.isEmpty) {
-        await db.insert('categories', category);
-      } else {
+      await db.delete(
+        'categories',
+        where: 'id IN ($placeholders)',
+        whereArgs: ids,
+      );
+    }
+
+    // 4) 校正 is_default：白名单内置为 1，其余自定义分类保留并标为 0
+    final defaultKeys = <String>{
+      for (final c in defaultCategories) '${c['name']}__${c['type']}',
+    };
+    final rows = await db.query(
+      'categories',
+      columns: ['id', 'name', 'type', 'is_default'],
+    );
+    final existingKeys = <String>{};
+    for (final row in rows) {
+      final key = '${row['name']}__${row['type']}';
+      existingKeys.add(key);
+      final expected = defaultKeys.contains(key) ? 1 : 0;
+      if ((row['is_default'] as int? ?? 0) != expected) {
         await db.update(
           'categories',
-          {
-            'icon': category['icon'],
-            'color': category['color'],
-            'sort_order': category['sort_order'],
-            'is_default': 1,
-          },
+          {'is_default': expected},
           where: 'id = ?',
-          whereArgs: [rows.first['id']],
+          whereArgs: [row['id']],
         );
       }
+    }
+
+    // 5) 补齐缺失的内置分类，并同步一次 icon / color（不覆盖 sort_order）
+    for (final category in defaultCategories) {
+      final key = '${category['name']}__${category['type']}';
+      if (!existingKeys.contains(key)) {
+        await db.insert('categories', Map<String, dynamic>.from(category));
+        existingKeys.add(key);
+        continue;
+      }
+      await db.update(
+        'categories',
+        {
+          'icon': category['icon'],
+          'color': category['color'],
+        },
+        where: 'name = ? AND type = ?',
+        whereArgs: [category['name'], category['type']],
+      );
+    }
+
+    // 6) 清理历史孤儿流水：分类不存在的流水按收支类型归到「其他」
+    for (final type in const ['expense', 'income']) {
+      final fallbackId = fallbackByType[type];
+      if (fallbackId == null) continue;
+      await db.rawUpdate(
+        'UPDATE transactions SET category_id = ? '
+        'WHERE type = ? AND category_id NOT IN (SELECT id FROM categories)',
+        [fallbackId, type],
+      );
+    }
+    final expenseFallback = fallbackByType['expense'];
+    if (expenseFallback != null) {
+      await db.rawUpdate(
+        'UPDATE transactions SET category_id = ? '
+        'WHERE category_id NOT IN (SELECT id FROM categories)',
+        [expenseFallback],
+      );
     }
   }
 

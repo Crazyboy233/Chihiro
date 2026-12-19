@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 enum AppMaterial { normal, glass }
 
 /// 7 套主题（含每套普通 / 玻璃 × 浅 / 深）的完整设计令牌。
-/// 令牌数值来自 design-ui/ 下三套主题总览（ui-theme-gallery / ui-theme-dark-gallery / ui-forms-glass-gallery）。
+/// 令牌数值来自历史主题设计稿（7 套主题 × 浅/深/玻璃，原设计文件已删除）。
 @immutable
 class AppTokens extends ThemeExtension<AppTokens> {
   final String themeId;

@@ -156,26 +156,108 @@ class DatabaseService {
 
   Future<int> insertCategory(Category category) async {
     final db = await DBHelper.instance.database;
-    return await db.insert('categories', category.toMap());
+    final name = category.name.trim();
+    if (name.isEmpty) {
+      throw StateError('分类名称不能为空');
+    }
+    final duplicate = await db.query(
+      'categories',
+      columns: ['id'],
+      where: 'name = ? AND type = ?',
+      whereArgs: [name, category.type],
+      limit: 1,
+    );
+    if (duplicate.isNotEmpty) {
+      throw StateError('分类「$name」已存在');
+    }
+    final data = category.toMap();
+    data.remove('id');
+    data['name'] = name;
+    data['is_default'] = 0;
+    return await db.insert('categories', data);
   }
 
   Future<int> updateCategory(Category category) async {
     final db = await DBHelper.instance.database;
+    final id = category.id;
+    if (id == null) return 0;
+    final existing = await db.query(
+      'categories',
+      columns: ['name', 'type', 'is_default'],
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (existing.isEmpty) return 0;
+    final name = category.name.trim();
+    if (name.isEmpty) {
+      throw StateError('分类名称不能为空');
+    }
+    final existingRow = existing.first;
+    final isDefault = (existingRow['is_default'] as int? ?? 0) == 1;
+    if (isDefault &&
+        (name != existingRow['name'] || category.type != existingRow['type'])) {
+      throw StateError('内置分类不可修改名称或类型');
+    }
+    final duplicate = await db.query(
+      'categories',
+      columns: ['id'],
+      where: 'name = ? AND type = ? AND id != ?',
+      whereArgs: [name, category.type, id],
+      limit: 1,
+    );
+    if (duplicate.isNotEmpty) {
+      throw StateError('分类「$name」已存在');
+    }
+    final data = category.toMap();
+    data['name'] = name;
+    data['is_default'] = isDefault ? 1 : 0;
     return await db.update(
       'categories',
-      category.toMap(),
+      data,
       where: 'id = ?',
-      whereArgs: [category.id],
+      whereArgs: [id],
     );
   }
 
   Future<int> deleteCategory(int id) async {
     final db = await DBHelper.instance.database;
-    return await db.delete(
-      'categories',
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    return await db.transaction((txn) async {
+      final rows = await txn.query(
+        'categories',
+        columns: ['id', 'name', 'type', 'is_default'],
+        where: 'id = ?',
+        whereArgs: [id],
+        limit: 1,
+      );
+      if (rows.isEmpty) return 0;
+      final row = rows.first;
+      final isDefault = (row['is_default'] as int? ?? 0) == 1;
+      if (isDefault || row['name'] == '其他') {
+        throw StateError('内置分类不可删除');
+      }
+      final type = row['type'] as String;
+      final fallbackRows = await txn.query(
+        'categories',
+        columns: ['id'],
+        where: 'name = ? AND type = ?',
+        whereArgs: ['其他', type],
+        limit: 1,
+      );
+      if (fallbackRows.isEmpty) {
+        throw StateError('缺少默认「其他」分类，无法删除');
+      }
+      final fallbackId = fallbackRows.first['id'] as int;
+      if (fallbackId != id) {
+        await txn.update(
+          'transactions',
+          {'category_id': fallbackId},
+          where: 'category_id = ?',
+          whereArgs: [id],
+        );
+      }
+      return await txn.delete('categories', where: 'id = ?', whereArgs: [id]);
+    });
   }
 
   Future<List<Category>> getCategories(String type) async {
@@ -262,11 +344,18 @@ class DatabaseService {
 
   Future<int> deleteHabitGoal(int id) async {
     final db = await DBHelper.instance.accountDatabase;
-    return await db.delete(
-      'habit_goals',
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    return await db.transaction((txn) async {
+      await txn.delete(
+        'habit_records',
+        where: 'goal_id = ?',
+        whereArgs: [id],
+      );
+      return await txn.delete(
+        'habit_goals',
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+    });
   }
 
   Future<List<HabitGoal>> getActiveHabitGoals() async {

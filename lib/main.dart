@@ -17,7 +17,6 @@ import 'providers/schedule_provider.dart';
 import 'providers/theme_provider.dart';
 import 'providers/transaction_provider.dart';
 import 'screens/auth/login_screen.dart';
-import 'screens/category/category_list_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/schedule/add_schedule_screen.dart';
 import 'screens/schedule/habit_screen.dart';
@@ -69,7 +68,6 @@ class MyApp extends StatelessWidget {
           initialRoute: AppRoutes.home,
           routes: {
             AppRoutes.home: (context) => const AppShell(),
-            AppRoutes.categoryList: (context) => const CategoryListScreen(),
             AppRoutes.statistics: (context) => const StatisticsScreen(),
           },
         ),

@@ -69,7 +69,7 @@ class AboutScreen extends StatelessWidget {
                 ]),
                 const SizedBox(height: 12),
                 _section(context, icon: AppIcons.doc, title: '应用信息', children: const [
-                  _BulletText(label: '版本', value: 'V2.1.0'),
+                  _BulletText(label: '版本', value: 'V2.2.0'),
                   _BulletText(label: '应用名', value: 'Chihiro'),
                   _BulletText(label: '包名', value: 'com.chihiro'),
                   _BulletText(label: '数据类型', value: '账单 = 账本级 SQLite · 日程打卡 = 账号级 SQLite · JSON 备份'),

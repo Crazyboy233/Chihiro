@@ -23,7 +23,7 @@ import 'data_management_screen.dart';
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
-  static const String appVersion = '2.1.0';
+  static const String appVersion = '2.2.0';
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();

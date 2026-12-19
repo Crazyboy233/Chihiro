@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -25,6 +26,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final ScrollController _scrollController = ScrollController();
+  bool _showBackToTop = false;
 
   @override
   void initState() {
@@ -48,6 +50,24 @@ class _HomeScreenState extends State<HomeScreen> {
     final pos = _scrollController.position;
     if (pos.pixels >= pos.maxScrollExtent - 400) {
       context.read<TransactionProvider>().loadMoreHome();
+    }
+    final pastOneScreen = pos.pixels > pos.viewportDimension;
+    if (pastOneScreen && !_showBackToTop) {
+      setState(() => _showBackToTop = true);
+    } else if (!pastOneScreen && _showBackToTop && pos.pixels <= 8) {
+      setState(() => _showBackToTop = false);
+    }
+  }
+
+  Future<void> _scrollToTop() async {
+    if (!_scrollController.hasClients) return;
+    await _scrollController.animateTo(
+      0,
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.easeOutCubic,
+    );
+    if (mounted && _showBackToTop) {
+      setState(() => _showBackToTop = false);
     }
   }
 
@@ -96,12 +116,14 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
           Expanded(
-            child: RefreshIndicator(
-              onRefresh: () => context.read<TransactionProvider>().loadHome(),
-              child: ListView(
-                controller: _scrollController,
-                padding: const EdgeInsets.only(bottom: 128),
-                children: [
+            child: Stack(
+              children: [
+                RefreshIndicator(
+                  onRefresh: () => context.read<TransactionProvider>().loadHome(),
+                  child: ListView(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.only(bottom: 128),
+                    children: [
                   _HeroCard(
                     month: tp.homeMonth,
                     summary: tp.homeSummary,
@@ -161,8 +183,58 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             ),
+            Positioned(
+              left: 18,
+              bottom: 98,
+              child: IgnorePointer(
+                ignoring: !_showBackToTop,
+                child: AnimatedSlide(
+                  offset: _showBackToTop ? Offset.zero : const Offset(0, 0.15),
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOut,
+                  child: AnimatedOpacity(
+                    opacity: _showBackToTop ? 1 : 0,
+                    duration: const Duration(milliseconds: 180),
+                    child: _buildBackToTopButton(context),
+                  ),
+                ),
+              ),
+            ),
+              ],
+            ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildBackToTopButton(BuildContext context) {
+    final t = context.tokens;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _scrollToTop,
+      child: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: t.isGlass ? t.xbtnBg : t.surface,
+          shape: BoxShape.circle,
+          border: !t.isGlass && t.cardBorder.a > 0
+              ? Border.all(color: t.cardBorder)
+              : null,
+          boxShadow: t.isGlass ? t.xbtnShadow : t.shadowCard,
+        ),
+        child: Center(
+          child: Transform.rotate(
+            angle: math.pi,
+            child: AppIcon(
+              AppIcons.chevDown,
+              size: 20,
+              color: t.primary,
+              strokeWidth: 2.2,
+            ),
+          ),
+        ),
       ),
     );
   }

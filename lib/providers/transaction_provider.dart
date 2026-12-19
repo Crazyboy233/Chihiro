@@ -18,12 +18,18 @@ class TransactionProvider extends ChangeNotifier {
   Map<String, double> _homeSummary = {'income': 0, 'expense': 0, 'balance': 0};
   int? _homeFilterCategoryId;
   DateTime _homeMonth = qx.DateUtils.getBeijingTime();
+  static const int homePageSize = 30;
+  bool _homeHasMore = false;
+  bool _homeLoadingMore = false;
+  int _homeRequestId = 0;
 
   int? get selectedCategoryId => _selectedCategoryId;
   int? get homeFilterCategoryId => _homeFilterCategoryId;
   List<Transaction> get homeTransactions => _homeTransactions;
   Map<String, double> get homeSummary => _homeSummary;
   DateTime get homeMonth => _homeMonth;
+  bool get homeHasMore => _homeHasMore;
+  bool get homeLoadingMore => _homeLoadingMore;
 
   List<Transaction> get transactions => _transactions;
   List<Transaction> get expenseTransactions => _expenseTransactions;
@@ -92,19 +98,94 @@ class TransactionProvider extends ChangeNotifier {
   }
 
   Future<void> _loadHomeInternal() async {
+    final reqId = ++_homeRequestId;
+    _homeLoadingMore = false;
     try {
       final now = qx.DateUtils.getBeijingTime();
       _homeMonth = now;
       final monthStart = qx.DateUtils.getStartOfMonth(now);
       final monthEnd = qx.DateUtils.getEndOfMonth(now);
-      _homeSummary = await DatabaseService.instance.getSummaryByDateRange(
+      final summary = await DatabaseService.instance.getSummaryByDateRange(
         monthStart,
         monthEnd,
       );
-      _homeTransactions = await DatabaseService.instance.getTransactions(
+      final page = await _fetchHomePage(
+        offset: 0,
         categoryId: _homeFilterCategoryId,
       );
+      if (reqId != _homeRequestId) return;
+      _homeSummary = summary;
+      _homeTransactions = page.items;
+      _homeHasMore = page.hasMore;
     } catch (_) {}
+  }
+
+  /// 首页分页：按页拉取，并补齐最后一天，避免同一天被拆成两页产生重复日期头
+  Future<({List<Transaction> items, bool hasMore})> _fetchHomePage({
+    required int offset,
+    required int? categoryId,
+  }) async {
+    final db = DatabaseService.instance;
+    final rows = await db.getTransactions(
+      categoryId: categoryId,
+      limit: homePageSize + 1,
+      offset: offset,
+    );
+    if (rows.length <= homePageSize) {
+      return (items: rows, hasMore: false);
+    }
+    final items = rows.sublist(0, homePageSize);
+    var hasMore = true;
+    final boundaryDate = items.last.date;
+    if (rows[homePageSize].date == boundaryDate) {
+      items.add(rows[homePageSize]);
+      var consumed = homePageSize + 1;
+      while (hasMore) {
+        final more = await db.getTransactions(
+          categoryId: categoryId,
+          limit: 50,
+          offset: offset + consumed,
+        );
+        if (more.isEmpty) {
+          hasMore = false;
+          break;
+        }
+        var hitNextDay = false;
+        for (final tx in more) {
+          if (tx.date != boundaryDate) {
+            hitNextDay = true;
+            break;
+          }
+          items.add(tx);
+          consumed++;
+        }
+        if (hitNextDay) break;
+      }
+    }
+    return (items: items, hasMore: hasMore);
+  }
+
+  /// 首页下滑加载更多
+  Future<void> loadMoreHome() async {
+    if (_homeLoadingMore || !_homeHasMore) return;
+    _homeLoadingMore = true;
+    notifyListeners();
+    final reqId = _homeRequestId;
+    final categoryId = _homeFilterCategoryId;
+    try {
+      final page = await _fetchHomePage(
+        offset: _homeTransactions.length,
+        categoryId: categoryId,
+      );
+      if (reqId != _homeRequestId || categoryId != _homeFilterCategoryId) {
+        return;
+      }
+      _homeTransactions = [..._homeTransactions, ...page.items];
+      _homeHasMore = page.hasMore;
+    } catch (_) {}
+    if (reqId != _homeRequestId) return;
+    _homeLoadingMore = false;
+    notifyListeners();
   }
 
   void setHomeFilter(int? categoryId) {
@@ -185,6 +266,7 @@ class TransactionProvider extends ChangeNotifier {
   }
 
   void previousPeriod() {
+    if (_dateRangeType == 'custom') return;
     switch (_dateRangeType) {
       case 'week':
         _currentDate = _currentDate.subtract(const Duration(days: 7));
@@ -201,6 +283,7 @@ class TransactionProvider extends ChangeNotifier {
   }
 
   void nextPeriod() {
+    if (_dateRangeType == 'custom') return;
     switch (_dateRangeType) {
       case 'week':
         _currentDate = _currentDate.add(const Duration(days: 7));

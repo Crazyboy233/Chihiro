@@ -126,7 +126,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       child: AppCard(
         radius: 22,
-        padding: const EdgeInsets.fromLTRB(10, 13, 10, 9),
+        padding: const EdgeInsets.fromLTRB(10, 14, 10, 10),
         child: Column(
           children: [
             Padding(
@@ -157,7 +157,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.only(bottom: 4),
+              padding: const EdgeInsets.only(bottom: 5),
               child: Row(
                 children: ['一', '二', '三', '四', '五', '六', '日']
                     .map((w) => Expanded(
@@ -165,7 +165,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                             child: Text(
                               w,
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 11.5,
                                 fontWeight: FontWeight.w600,
                                 color: t.ink3,
                               ),
@@ -191,13 +191,13 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: Container(
-        width: 26,
-        height: 26,
+        width: 28,
+        height: 28,
         decoration: BoxDecoration(
           color: t.surface2,
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(10),
         ),
-        child: Center(child: AppIcon(icon, size: 13, color: t.ink2, strokeWidth: 2.1)),
+        child: Center(child: AppIcon(icon, size: 14, color: t.ink2, strokeWidth: 2.1)),
       ),
     );
   }
@@ -250,7 +250,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     }
 
     return Padding(
-      padding: EdgeInsets.only(top: weekIndex == 0 ? 0 : 5, bottom: 5),
+      padding: EdgeInsets.only(top: weekIndex == 0 ? 0 : 6, bottom: 6),
       child: Column(
         children: [
           Row(
@@ -384,18 +384,18 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         if (!inMonth) _loadMonth(_focusedMonth);
       },
       child: SizedBox(
-        height: 30,
+        height: 40,
         child: Stack(
           alignment: Alignment.center,
           children: [
             Container(
-              width: 28,
-              height: 28,
+              width: 36,
+              height: 36,
               alignment: Alignment.center,
               decoration: isSelected
                   ? BoxDecoration(
                       color: t.primary,
-                      shape: BoxShape.circle,
+                      borderRadius: BorderRadius.circular(12),
                       boxShadow: [
                         BoxShadow(
                           color: t.primary.withValues(alpha: 0.3),
@@ -410,7 +410,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                 child: Text(
                   '${day.day}',
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 14.5,
                     fontWeight: (isSelected || (isHoliday && inMonth))
                         ? FontWeight.w800
                         : FontWeight.w600,
@@ -422,10 +422,10 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
             ),
             if (singleDaySchedules.isNotEmpty)
               Positioned(
-                bottom: 0,
+                bottom: 1,
                 child: Container(
-                  width: 4,
-                  height: 4,
+                  width: 5,
+                  height: 5,
                   decoration: BoxDecoration(
                     color: _scheduleAccent(context, singleDaySchedules.first),
                     shape: BoxShape.circle,

@@ -38,6 +38,8 @@ class DatabaseService {
     DateTime? endDate,
     int? categoryId,
     String? searchNote,
+    int? limit,
+    int? offset,
   }) async {
     final db = await DBHelper.instance.database;
     String query = 'SELECT * FROM transactions';
@@ -66,6 +68,14 @@ class DatabaseService {
     }
 
     query += ' ORDER BY date DESC, created_at DESC';
+    if (limit != null) {
+      query += ' LIMIT ?';
+      args.add(limit);
+      if (offset != null) {
+        query += ' OFFSET ?';
+        args.add(offset);
+      }
+    }
 
     final List<Map<String, dynamic>> maps = await db.rawQuery(query, args);
 

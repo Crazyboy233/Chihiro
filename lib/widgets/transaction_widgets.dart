@@ -311,8 +311,8 @@ Widget _sheetRow(BuildContext context, String label, String value) {
           label,
           style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: t.ink3),
         ),
-        const Spacer(),
-        Flexible(
+        const SizedBox(width: 16),
+        Expanded(
           child: Text(
             value,
             textAlign: TextAlign.right,
@@ -400,35 +400,41 @@ class _FilterSheetBodyState extends State<_FilterSheetBody> {
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Text(
             '分类',
-            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: t.ink2),
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: t.ink2),
           ),
-          const SizedBox(height: 9),
+          const SizedBox(height: 8),
           ConstrainedBox(
             constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(context).size.height * 0.48,
+              maxHeight: MediaQuery.of(context).size.height * 0.42,
             ),
-            child: SingleChildScrollView(
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _chip(context, '全部', _selected == null, () {
-                    setState(() => _selected = null);
-                  }),
-                  ...items.map((c) {
-                    final on = _selected == c.id;
-                    return _chip(context, c.name, on, () {
-                      setState(() => _selected = c.id);
-                    });
-                  }),
-                ],
+            child: GridView.builder(
+              shrinkWrap: true,
+              padding: EdgeInsets.zero,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 4,
+                mainAxisExtent: 32,
+                mainAxisSpacing: 6,
+                crossAxisSpacing: 6,
               ),
+              itemCount: items.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return _chip(context, '全部', _selected == null, () {
+                    setState(() => _selected = null);
+                  });
+                }
+                final c = items[index - 1];
+                final on = _selected == c.id;
+                return _chip(context, c.name, on, () {
+                  setState(() => _selected = c.id);
+                });
+              },
             ),
           ),
-          const SizedBox(height: 15),
+          const SizedBox(height: 14),
           PrimaryButton(
             label: '确定',
             onTap: () => Navigator.pop(context, _selected ?? -1),
@@ -443,19 +449,21 @@ class _FilterSheetBodyState extends State<_FilterSheetBody> {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        height: 34,
-        constraints: const BoxConstraints(minWidth: 62),
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        height: 32,
+        padding: const EdgeInsets.symmetric(horizontal: 4),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: on ? t.soft : t.surface2,
-          borderRadius: BorderRadius.circular(11),
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(color: on ? t.primary : t.line),
         ),
         child: Text(
           label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: 12.5,
+            fontSize: 11.5,
             fontWeight: on ? FontWeight.w800 : FontWeight.w600,
             color: on ? t.primary : t.ink2,
           ),

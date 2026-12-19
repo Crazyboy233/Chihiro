@@ -24,14 +24,31 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  final ScrollController _scrollController = ScrollController();
+
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final tp = context.read<TransactionProvider>();
       tp.loadHome();
     });
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final pos = _scrollController.position;
+    if (pos.pixels >= pos.maxScrollExtent - 400) {
+      context.read<TransactionProvider>().loadMoreHome();
+    }
   }
 
   @override
@@ -82,6 +99,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child: RefreshIndicator(
               onRefresh: () => context.read<TransactionProvider>().loadHome(),
               child: ListView(
+                controller: _scrollController,
                 padding: const EdgeInsets.only(bottom: 128),
                 children: [
                   _HeroCard(
@@ -136,8 +154,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       icon: AppIcons.navChart,
                       text: filteredCategoryId != null ? '该分类下暂无流水' : '暂无记录',
                     )
-                  else
+                  else ...[
                     ..._buildMonthGroups(context, tp, cp),
+                    _buildListFooter(context, tp),
+                  ],
                 ],
               ),
             ),
@@ -287,6 +307,57 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     }
     return widgets;
+  }
+
+  Widget _buildListFooter(BuildContext context, TransactionProvider tp) {
+    final t = context.tokens;
+    if (tp.homeLoadingMore) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 16, bottom: 4),
+        child: Center(
+          child: SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2, color: t.ink3),
+          ),
+        ),
+      );
+    }
+    if (tp.homeHasMore) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 14, bottom: 4),
+        child: Center(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => context.read<TransactionProvider>().loadMoreHome(),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+              child: Text(
+                '加载更多',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: t.ink3,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 14, bottom: 4),
+      child: Center(
+        child: Text(
+          '已经到底了',
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w500,
+            color: t.ink3.withValues(alpha: 0.7),
+          ),
+        ),
+      ),
+    );
   }
 
   String _weekday(DateTime d) {
